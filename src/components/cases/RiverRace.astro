@@ -112,6 +112,7 @@ const principles = [
 ];
 ---
 
+<canvas class="rr-bg" aria-hidden="true" data-rr-bg></canvas>
 <article class="wrap case">
   <!-- 1. The event, and the board to play -->
   <section class="chapter">
@@ -374,7 +375,55 @@ const principles = [
 </article>
 
 <script>
+  import { pressedPattern } from '../../scripts/pressed-pattern';
   import { play, roll } from '../../scripts/motion';
+
+  // Background: lily pads and open lilies pressed into the river (see pressed-pattern.ts).
+  pressedPattern(document.querySelector<HTMLCanvasElement>('[data-rr-bg]'), {
+    fill: [0.08, 0.47, 0.54],
+    motifs: `
+      float sdPie(vec2 p, vec2 c, float r){
+        p.x = abs(p.x);
+        float l = length(p) - r;
+        float m = length(p - c * clamp(dot(p, c), 0.0, r));
+        return max(l, m * sign(c.y * p.x - c.x * p.y));
+      }
+      // a round leaf with a V notch running in to its heart
+      float pad(vec2 p, float r){
+        float slit = min(sdPie(p, vec2(0.208, 0.978), r * 1.4), sdSeg(p, vec2(0.0), vec2(0.0, r * 1.4)) - 1.6);
+        return max(length(p) - r, -slit);
+      }
+      // two leaves side by side
+      float pads(vec2 p){
+        return min(pad(p - vec2(-9.0, 5.0), 27.0), pad(rot(2.2) * (p - vec2(24.0, -20.0)), 15.0));
+      }
+      // a pointed petal, upright, from y = -b to y = b
+      float sdVesica(vec2 p, float r, float d){
+        p = abs(p);
+        float b = sqrt(r * r - d * d);
+        return ((p.y - b) * d > p.x * b) ? length(p - vec2(0.0, b)) : length(p - vec2(-d, 0.0)) - r;
+      }
+      // a petal of half length h and half width w, leaning a from upright, its base at the flower's foot
+      float petal(vec2 p, float a, float h, float w){
+        float r = (h * h + w * w) / (2.0 * w);
+        return sdVesica(rot(a) * (p - vec2(0.0, 17.0)) + vec2(0.0, h), r, r - w);
+      }
+      // an open lily seen from the side: five petals fanned up out of one cup
+      float lily(vec2 p){
+        float d = petal(p, 0.0, 20.0, 7.5);
+        d = min(d, petal(p, 0.52, 18.0, 6.8));
+        d = min(d, petal(p, -0.52, 18.0, 6.8));
+        d = min(d, petal(p, 1.05, 14.0, 5.6));
+        d = min(d, petal(p, -1.05, 14.0, 5.6));
+        return d;
+      }
+      float motif(vec2 p, float t){
+        if (t < 0.5) return pad(p, 34.0);
+        if (t < 0.8) return lily(p);
+        return pads(p);
+      }
+    `,
+  });
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -837,6 +886,14 @@ const principles = [
 </script>
 
 <style>
+  .rr-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
   /* Four chapters, each opened by the race's banner; wide space between chapters, closer within one */
   .case {
     position: relative;
