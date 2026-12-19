@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-delegated: Astro (static output, no client framework). Chosen because the site is data-driven (one project list feeds the homepage, the work index, filters and case studies), ships as plain HTML/CSS with small vanilla scripts, and deploys to any static host such as GitHub Pages.
+delegated: Astro (static output, no client framework). Chosen because the site is data-driven (one project list feeds the homepage, the work index, filters and case studies), ships as plain HTML/CSS with small vanilla scripts, and deploys to any static host (it is on Netlify).
 
 ## Users
 

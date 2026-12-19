@@ -1,0 +1,13 @@
+# Netlify builds the site from main on every push and serves it at its own address.
+# The site is meant only for people given the link, so every file asks search engines not to list it.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

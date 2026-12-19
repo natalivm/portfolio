@@ -32,6 +32,8 @@ npm run dev
 npm run build
 ```
 
-## Publish on GitHub Pages
+## Publish on Netlify
 
-The workflow in `.github/workflows/deploy.yml` builds and deploys on every push to `main`. In the repository settings, open **Pages** and set **Source** to **GitHub Actions**. The site will be at `https://<user>.github.io/portfolio/`. With a custom domain, remove the `BASE_PATH` line from the workflow.
+The site is hosted on Netlify, built from `main` on every push (settings in `netlify.toml`). The code stays in this private repository and the site lives at Netlify's own address, which isn't linked from the GitHub profile. It is meant for people given the link: every page carries `noindex`, so search engines don't list it.
+
+To connect it: on netlify.com, choose **Add new site → Import an existing project → GitHub** and pick this repository. The build settings come from `netlify.toml`.

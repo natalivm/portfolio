@@ -29,6 +29,8 @@ const veiled = VEIL && theme === 'space';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The site opens for people given the link; search engines are asked not to list it. -->
+    <meta name="robots" content="noindex, nofollow" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content={themeColor} />
