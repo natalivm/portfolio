@@ -33,12 +33,13 @@ const PADS = [
   { x: 40, y: 41, w: 15.5, k: 3 },
   { x: 58, y: 37, w: 14.5, k: 2 },
 ];
+// On the dock the pack is seen from behind, looking up the river, as in the game: two rows on the deck.
 const RACERS = [
-  { id: 'you', img: 'corgi-crown', name: 'You', dock: { x: 70, y: 95 } },
-  { id: 'pink', img: 'pet-pink', name: 'Pink', dock: { x: 63, y: 90 } },
-  { id: 'purple', img: 'pet-purple', name: 'Purple', dock: { x: 75, y: 89 } },
-  { id: 'blue', img: 'pet-purple', name: 'Blue', tint: 'hue-rotate(-62deg) saturate(1.15)', dock: { x: 86, y: 90 } },
-  { id: 'orange', img: 'pet-pink', name: 'Orange', tint: 'hue-rotate(52deg) saturate(1.2)', dock: { x: 95, y: 94 } },
+  { id: 'you', img: 'corgi-crown', w: 201, h: 300, back: 'apricot', name: 'You', dock: { x: 66, y: 88.5, s: 0.8 } },
+  { id: 'pink', img: 'pet-pink', w: 210, h: 260, back: 'lilac', backTint: 'hue-rotate(38deg) saturate(1.25)', name: 'Pink', dock: { x: 60, y: 84.5, s: 0.72 } },
+  { id: 'purple', img: 'pet-purple', w: 214, h: 260, back: 'purple', name: 'Purple', dock: { x: 72, y: 84, s: 0.72 } },
+  { id: 'blue', img: 'pet-purple', w: 214, h: 260, back: 'blue', tint: 'hue-rotate(-62deg) saturate(1.15)', name: 'Blue', dock: { x: 84, y: 84.5, s: 0.72 } },
+  { id: 'orange', img: 'pet-pink', w: 210, h: 260, back: 'orange', tint: 'hue-rotate(52deg) saturate(1.2)', name: 'Orange', dock: { x: 78, y: 88.5, s: 0.8 } },
 ];
 
 const layers = [
@@ -175,9 +176,15 @@ const principles = [
         ))}
         <img class="b-dock" src={art('dock')} width="720" height="526" alt="" loading="lazy" decoding="async" />
         {RACERS.map((r) => (
-          <div class:list={['racer', r.id === 'you' && 'me']} data-racer={r.id} style={`--x:${r.dock.x}%;--y:${r.dock.y}%;--s:1`}>
-            <img src={art(r.img)} width="216" height="260" alt="" loading="lazy" decoding="async" style={r.tint ? `filter:${r.tint}` : undefined} />
-            {r.id === 'you' && <span class="you">You <b data-rank>1st</b></span>}
+          <div class:list={['racer', 'docked', r.id === 'you' && 'me']} data-racer={r.id} style={`--x:${r.dock.x}%;--y:${r.dock.y}%;--s:${r.dock.s}`}>
+            <span class="body">
+              <img class="front" src={art(r.img)} width={r.w} height={r.h} alt="" loading="lazy" decoding="async" style={r.tint ? `--tint:${r.tint}` : undefined} />
+              <span class="back">
+                <img src={art(`back-${r.back}`)} width="192" height="240" alt="" loading="lazy" decoding="async" style={r.backTint ? `--tint:${r.backTint}` : undefined} />
+                {r.id === 'you' && <span class="crown"><img src={art('corgi-crown')} width="201" height="300" alt="" loading="lazy" decoding="async" /></span>}
+              </span>
+            </span>
+            {r.id === 'you' ? <span class="you">You <b data-rank>1st</b></span> : <b class="medal" data-medal hidden></b>}
           </div>
         ))}
         <div class="result" data-result hidden>
@@ -391,6 +398,8 @@ const principles = [
 </article>
 
 <script>
+  import { play, roll } from '../../scripts/motion';
+
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -406,15 +415,23 @@ const principles = [
   });
 
   // ---------- The race ----------
+  // Racers hop from pad to pad: a crouch, an arc through the air and a squash on landing, one after another.
+  // A racer who fails hops off into the water and sinks to its head. The first five across stand on the island.
   const race = document.querySelector<HTMLElement>('[data-race]');
   if (race) {
-    type Pad = { x: number; y: number; w: number };
-    type Racer = { id: string; el: HTMLElement; dock: { x: number; y: number }; pos: number; out: boolean; place: number };
-    const pads: Pad[] = JSON.parse(race.dataset.pads!);
+    type Spot = { x: number; y: number; s: number };
+    type Racer = {
+      id: string; el: HTMLElement; body: HTMLElement; medal: HTMLElement | null;
+      dock: Spot; at: Spot; wet?: Spot; pos: number; out: boolean; place: number; t: number;
+    };
+    const pads: { x: number; y: number; w: number }[] = JSON.parse(race.dataset.pads!);
     const LAST = pads.length; // pos === LAST: on the island
-    const racers: Racer[] = JSON.parse(race.dataset.racers!).map((r: { id: string; dock: { x: number; y: number } }) => ({
-      ...r, el: race.querySelector<HTMLElement>(`[data-racer="${r.id}"]`)!, pos: -1, out: false, place: 0,
-    }));
+    const board = race.querySelector<HTMLElement>('[data-board]')!;
+    const padEls = [...board.querySelectorAll<HTMLElement>('[data-pad]')];
+    const racers: Racer[] = JSON.parse(race.dataset.racers!).map((r: { id: string; dock: Spot }) => {
+      const el = board.querySelector<HTMLElement>(`[data-racer="${r.id}"]`)!;
+      return { ...r, el, body: el.querySelector<HTMLElement>('.body')!, medal: el.querySelector<HTMLElement>('[data-medal]'), at: r.dock, pos: -1, out: false, place: 0, t: 0 };
+    });
     const me = racers[0];
     const $ = (s: string) => race.querySelector<HTMLElement>(s)!;
     const winBtn = $('[data-win]') as HTMLButtonElement;
@@ -423,53 +440,231 @@ const principles = [
     const status = $('[data-status]');
     const result = $('[data-result]');
     const art = (n: string) => (result.querySelector('img') as HTMLImageElement).src.replace(/[^/]+\.webp$/, `${n}.webp`);
-    const PODIUM = [{ x: 50, y: 26 }, { x: 68, y: 29 }, { x: 32, y: 29.5 }, { x: 13, y: 35 }, { x: 87, y: 35 }];
+    // On the island: gold in the middle, silver right, bronze left, then two places in front of the coins.
+    const PODIUM: Spot[] = [
+      { x: 48, y: 28.4, s: 0.7 },
+      { x: 67, y: 29.6, s: 0.6 },
+      { x: 29.5, y: 29.8, s: 0.6 },
+      { x: 39, y: 33.6, s: 0.5 },
+      { x: 59, y: 33.4, s: 0.5 },
+    ];
     const ord = (n: number) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const shuffle = <T,>(a: T[]) => a.map((v) => [Math.random(), v] as const).sort((p, q) => p[0] - q[0]).map(([, v]) => v);
     let finished = 0;
     let over = false;
+    let tick = 0;
 
-    const place = (r: Racer, hop = true) => {
-      let x: number, y: number, s: number;
-      if (r.place) ({ x, y } = PODIUM[r.place - 1]), (s = r.place === 1 ? 0.62 : 0.55);
-      else if (r.pos < 0) ({ x, y } = r.dock), (s = 1);
-      else {
-        const pd = pads[r.pos];
-        // racers sharing a pad stand side by side
-        const mates = racers.filter((o) => !o.place && o.pos === r.pos && !o.out);
-        const k = mates.indexOf(r);
-        const spread = (k - (mates.length - 1) / 2) * pd.w * 0.3;
-        x = pd.x + (r.out ? pd.w * 0.55 : spread);
-        y = pd.y + (r.out ? 4 : -0.6);
-        s = pd.w / 28;
-      }
-      r.el.style.setProperty('--x', `${x}%`);
-      r.el.style.setProperty('--y', `${y}%`);
-      r.el.style.setProperty('--s', String(s));
-      if (hop && !reduce) {
-        r.el.classList.remove('hop');
-        void r.el.offsetWidth;
-        r.el.classList.add('hop');
-      }
+    // Where a racer stands, in % of the board. Racers sharing a pad stand side by side, newest on the right.
+    const spot = (r: Racer): Spot => {
+      if (r.place) return PODIUM[r.place - 1];
+      if (r.out && r.wet) return r.wet;
+      if (r.pos < 0) return r.dock;
+      const pd = pads[r.pos];
+      const mates = racers.filter((o) => !o.place && !o.out && o.pos === r.pos).sort((a, b) => a.t - b.t);
+      const n = mates.length;
+      const k = mates.indexOf(r);
+      const mid = (n - 1) / 2;
+      const gap = pd.w * [0, 0, 0.34, 0.28, 0.22, 0.18][n];
+      const fit = [1, 1, 1, 1, 0.9, 0.82][n]; // a crowd squeezes up to stay on its pad
+      return { x: pd.x + (k - mid) * gap, y: pd.y - 0.9 + (mid - Math.abs(k - mid)) * 0.6, s: (pd.w / 28) * fit };
     };
+    // lower on the board is nearer, but you are always drawn in front, so your tag shows in any crowd
+    const depth = (r: Racer) => String(r === me ? 1400 : Math.round(r.at.y * 10));
+    const set = (r: Racer, p: Spot) => {
+      r.at = p;
+      r.el.style.setProperty('--x', `${p.x}%`);
+      r.el.style.setProperty('--y', `${p.y}%`);
+      r.el.style.setProperty('--s', String(p.s));
+      r.el.style.zIndex = depth(r);
+    };
+    const stop = (r: Racer) => {
+      r.el.getAnimations().forEach((a) => a.cancel());
+      r.body.getAnimations().forEach((a) => a.cancel());
+    };
+
+    // A ring spreading on the water, under the pads.
+    const ring = (x: number, y: number, w: number, delay = 0) => {
+      const el = document.createElement('span');
+      el.className = 'ring';
+      el.style.cssText = `--x:${x}%;--y:${y}%;--w:${w}%`;
+      board.insertBefore(el, padEls[0]);
+      el.animate([{ scale: '0.45', opacity: 0.9 }, { scale: '1.35', opacity: 0 }], { duration: 900, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' })
+        .finished.then(() => el.remove(), () => el.remove());
+    };
+    // The pad dips under a landing and a ring spreads from it.
     const ripple = (i: number) => {
-      const pad = race.querySelector<HTMLElement>(`[data-pad="${i}"]`);
-      if (!pad || reduce) return;
-      pad.classList.remove('land');
-      void pad.offsetWidth;
-      pad.classList.add('land');
+      const pd = pads[i];
+      padEls[i]?.animate([{ scale: '1 1' }, { scale: '1.07 0.86', offset: 0.3 }, { scale: '0.98 1.03', offset: 0.7 }, { scale: '1 1' }], { duration: 560, easing: 'ease-out' });
+      ring(pd.x, pd.y + 0.6, pd.w * 1.15);
     };
+    // Falling in: two rings and a fan of drops.
+    const splash = (p: Spot) => {
+      ring(p.x, p.y, 14 * p.s);
+      ring(p.x, p.y, 20 * p.s, 180);
+      const b = board.getBoundingClientRect();
+      for (let i = 0; i < 7; i++) {
+        const d = document.createElement('span');
+        d.className = 'drop';
+        d.style.cssText = `--x:${p.x}%;--y:${p.y}%;z-index:1600`;
+        board.append(d);
+        const dx = (i - 3) * b.width * 0.018 * (0.8 + Math.random() * 0.4);
+        const up = b.width * (0.05 + Math.random() * 0.04) * (1 - Math.abs(i - 3) / 6);
+        d.animate(
+          [
+            { transform: 'translate(0, 0) scale(1)', easing: 'cubic-bezier(.2,.7,.4,1)' },
+            { transform: `translate(${dx * 0.6}px, ${-up}px) scale(0.9)`, offset: 0.45, easing: 'cubic-bezier(.5,0,.8,.6)' },
+            { transform: `translate(${dx}px, ${b.width * 0.01}px) scale(0.4)`, opacity: 0.2 },
+          ],
+          { duration: 520 + Math.random() * 160 },
+        ).finished.then(() => d.remove(), () => d.remove());
+      }
+    };
+
+    type Hop = { delay?: number; scoot?: boolean; fall?: boolean; big?: boolean };
+    // Moves a racer to `to`. It starts from wherever it is seen now, so a hop can follow another mid-air.
+    // Resolves true once it has landed, false if another move took over.
+    const hop = (r: Racer, to: Spot, o: Hop = {}): Promise<boolean> => {
+      if (reduce) {
+        set(r, to);
+        r.el.classList.remove('docked');
+        return Promise.resolve(true);
+      }
+      const b = board.getBoundingClientRect();
+      const e = r.el.getBoundingClientRect();
+      const from = { x: e.left + e.width / 2 - b.left, y: e.top + e.height * 0.88 - b.top, w: e.width };
+      stop(r);
+      set(r, to);
+      const nw = r.el.offsetWidth;
+      if (!b.width || !nw) {
+        r.el.classList.remove('docked');
+        return Promise.resolve(true);
+      }
+      const dx = from.x - (to.x / 100) * b.width;
+      const dy = from.y - (to.y / 100) * b.height;
+      const k = from.w / nw;
+      const dist = Math.hypot(dx, dy);
+      const delay = o.delay ?? 0;
+      const antic = o.scoot ? 0 : 130; // the crouch before take-off
+      const flight = o.scoot ? 260 : Math.min(680, 300 + dist * (o.big ? 1.1 : 0.85));
+      const lift = o.scoot ? dist * 0.35 : b.width * 0.045 + dist * (o.big ? 0.55 : 0.32);
+      const N = 16;
+      const path: Keyframe[] = Array.from({ length: N + 1 }, (_, i) => {
+        const t = i / N;
+        const u = 1 - t;
+        return { transform: `translate(${dx * u}px, ${dy * u - lift * 4 * t * u}px) scale(${1 + (k - 1) * u})` };
+      });
+      if (!o.scoot) r.el.style.zIndex = '1500'; // over everyone while in the air
+      const fly = r.el.animate(path, { duration: flight, delay: delay + antic, fill: 'backwards' });
+
+      const land = antic + flight;
+      const T = o.fall ? land : land + 240;
+      const at = (ms: number) => clamp(ms / T, 0, 1);
+      const lean = clamp((-dx / b.width) * 40, -8, 8); // into the direction of the hop
+      const squash: Keyframe[] = o.scoot
+        ? [{ transform: 'none' }, { transform: 'scale(1.05, 0.95)' }, { transform: 'none' }]
+        : [
+            { transform: 'none', offset: 0 },
+            { transform: 'scale(1.14, 0.84)', offset: at(antic), easing: 'cubic-bezier(.2,.9,.3,1)' },
+            { transform: `scale(0.9, 1.12) rotate(${lean * 0.5}deg)`, offset: at(antic + 90) },
+            { transform: `scale(1, 1) rotate(${lean}deg)`, offset: at(antic + flight * 0.5) },
+            ...(o.fall
+              ? [{ transform: `scale(0.96, 1.06) rotate(${lean * 2.5}deg)`, offset: 1 }]
+              : [
+                  { transform: `scale(0.95, 1.07) rotate(${lean * 0.4}deg)`, offset: at(land - 40) },
+                  { transform: 'scale(1.18, 0.82)', offset: at(land + 50) },
+                  { transform: 'scale(0.96, 1.05)', offset: at(land + 150) },
+                  { transform: 'none', offset: 1 },
+                ]),
+          ];
+      r.body.animate(squash, { duration: o.scoot ? flight : T, delay, fill: o.fall ? 'forwards' : 'none' });
+
+      // leaving the dock: turns round to face us on the way up
+      if (r.el.classList.contains('docked') && !o.scoot) {
+        setTimeout(() => {
+          if (r.pos < 0 && !r.out) return;
+          r.el.classList.remove('docked');
+          r.body.animate([{ scale: '0.3 1' }, { scale: '1 1' }], { duration: 200, easing: 'cubic-bezier(.2,.9,.3,1)' });
+        }, delay + antic + flight * 0.3);
+      }
+      return fly.finished.then(
+        () => {
+          r.el.style.zIndex = depth(r);
+          if (!o.fall && !o.scoot && !r.place && r.pos >= 0) ripple(r.pos);
+          return true;
+        },
+        () => false,
+      );
+    };
+
+    // Slipping in: a short hop off the side of its pad (or the dock), a splash, and it sinks to its head.
+    const fall = (r: Racer, delay = 0) => {
+      const pd = r.pos >= 0 && r.pos < LAST ? pads[r.pos] : null;
+      const side = r.at.x > 52 ? -1 : 1;
+      r.wet = pd ? { x: clamp(pd.x + side * pd.w * 0.62, 7, 93), y: pd.y + 3, s: pd.w / 28 } : { x: 45, y: 93, s: 0.85 };
+      r.out = true;
+      return hop(r, r.wet, { delay, fall: true }).then((landed) => {
+        if (!landed) return;
+        stop(r);
+        r.el.classList.remove('docked');
+        r.el.classList.add('out');
+        r.body.animate(
+          [
+            { clipPath: 'inset(0 0 8% 0)', transform: 'translateY(-8%)' },
+            { clipPath: 'inset(0 0 46% 0)', transform: 'translateY(30%)' },
+          ],
+          { duration: 420, easing: 'cubic-bezier(.3,0,.5,1)' },
+        );
+        splash(r.wet!);
+      });
+    };
+
+    const confetti = () => {
+      if (reduce) return;
+      const colors = ['#ffd75a', '#f43f8a', '#3fb8f4', '#7ad94f', '#ffffff', '#b06cf4'];
+      const b = board.getBoundingClientRect();
+      for (let i = 0; i < 40; i++) {
+        const c = document.createElement('span');
+        c.className = 'bit';
+        c.style.background = colors[i % colors.length];
+        result.append(c);
+        const dx = (Math.random() - 0.5) * b.width * 1.1;
+        const up = -(0.12 + Math.random() * 0.22) * b.height;
+        const down = (0.45 + Math.random() * 0.35) * b.height;
+        const spin = (Math.random() - 0.5) * 1440;
+        const opts = { duration: 1700 + Math.random() * 900, delay: 150 + Math.random() * 200, fill: 'backwards' as const };
+        c.animate(
+          [
+            { transform: 'translate(0, 0) rotate(0deg) scale(0.3)', easing: 'cubic-bezier(.15,.75,.35,1)' },
+            { transform: `translate(${dx * 0.65}px, ${up}px) rotate(${spin * 0.35}deg) scale(1)`, offset: 0.28, easing: 'cubic-bezier(.45,0,.75,.55)' },
+            { transform: `translate(${dx}px, ${up + down}px) rotate(${spin}deg) scale(0.9)` },
+          ],
+          opts,
+        ).finished.then(() => c.remove(), () => c.remove());
+        c.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], opts);
+      }
+    };
+
     const rank = () => {
       const order = [...racers].sort((a, b) => (a.out !== b.out ? (a.out ? 1 : -1) : a.place && b.place ? a.place - b.place : a.place ? -1 : b.place ? 1 : b.pos - a.pos));
       return order.indexOf(me) + 1;
     };
+    // The signs and your tag roll to their new figures; a sign that changed gives a little pop.
+    const say = (el: HTMLElement, text: string, pop?: Element | null) => {
+      const now = el.querySelector(':scope > .mo-enter')?.textContent ?? el.textContent;
+      if (now === text) return;
+      roll(el, text);
+      if (pop) play(pop, 'mo-land');
+    };
     const refresh = () => {
-      $('[data-level]').textContent = `${Math.max(0, Math.min(me.pos + 1, LAST))}/${LAST}`;
-      $('[data-done]').textContent = `${finished}/${racers.length}`;
-      $('[data-rank]').textContent = ord(me.place || rank());
+      const level = $('[data-level]');
+      const done = $('[data-done]');
+      say(level, `${clamp(me.pos + 1, 0, LAST)}/${LAST}`, level.closest('.b-sign'));
+      say(done, `${finished}/${racers.length}`, done.closest('.b-sign'));
+      say($('[data-rank]'), ord(me.place || rank()));
       $('[data-next]').textContent = String(Math.min(me.pos + 2, LAST));
     };
     const show = (kind: 'trophy' | 'gift' | 'out') => {
-      over = true;
       const img = result.querySelector('img') as HTMLImageElement;
       const t = $('[data-result-title]');
       const sub = $('[data-result-sub]');
@@ -491,54 +686,113 @@ const principles = [
       }
       result.dataset.kind = kind;
       result.hidden = false;
-      winBtn.hidden = failBtn.hidden = true;
+      if (kind === 'trophy') confetti();
       againBtn.hidden = false;
     };
     const finish = (r: Racer) => {
       finished++;
       r.place = finished;
     };
-    const turn = (won: boolean) => {
+    const end = () => {
+      over = true;
+      winBtn.hidden = failBtn.hidden = true;
+    };
+
+    const turn = async (won: boolean) => {
       if (over) return;
+      tick++;
       if (!won) {
-        me.out = true;
-        me.el.classList.add('out');
-        place(me);
-        racers.forEach((r) => r !== me && place(r, false));
+        end();
         refresh();
-        setTimeout(() => show('out'), reduce ? 0 : 900);
+        await fall(me);
+        await sleep(reduce ? 0 : 650);
+        show('out');
         return;
       }
-      me.pos++;
-      if (me.pos >= LAST) finish(me);
-      else ripple(me.pos);
-      // the others play their own levels
-      for (const r of racers) {
-        if (r === me || r.out || r.place) continue;
+      // You go first, then the others play their own levels, one after another: most win, a few slip.
+      const moved: Racer[] = [me];
+      const fell: Racer[] = [];
+      const order: Racer[] = [me];
+      for (const r of shuffle(racers.filter((o) => o !== me && !o.out && !o.place))) {
         const roll = Math.random();
-        if (r.pos >= 1 && roll < 0.09) {
-          r.out = true;
-          r.el.classList.add('out');
-        } else if (roll < 0.74) {
-          r.pos++;
-          if (r.pos >= LAST) finish(r);
-        }
+        if (r.pos >= 1 && roll < 0.09) fell.push(r), order.push(r);
+        else if (roll < 0.74) moved.push(r), order.push(r);
       }
-      racers.forEach((r) => place(r, r === me || Math.random() < 0.9));
-      refresh();
-      status.textContent = me.place ? '' : `Level won on the first try: you hop to pad ${me.pos + 1}, ${ord(rank())} in the race.`;
-      if (me.place) setTimeout(() => show(me.place <= 3 ? 'trophy' : 'gift'), reduce ? 0 : 650);
+      const from = new Map(fell.map((r) => [r, r.pos]));
+      moved.forEach((r, i) => {
+        r.pos++;
+        r.t = tick + i / 10;
+        if (r.pos >= LAST) finish(r);
+      });
+      fell.forEach((r) => (r.out = true)); // off the pads before anyone's new place is worked out
+      if (me.place) end();
+
+      const gap = 140;
+      const wait = (r: Racer) => order.indexOf(r) * gap;
+      const jobs: Promise<unknown>[] = moved.map((r) =>
+        hop(r, spot(r), { delay: wait(r), big: !!r.place }).then((landed) => {
+          if (!landed || !r.place || !r.medal) return;
+          r.medal.textContent = ord(r.place);
+          r.medal.hidden = false;
+          play(r.medal, 'mo-land');
+        }),
+      );
+      fell.forEach((r) => {
+        r.out = false;
+        jobs.push(fall(r, wait(r)));
+      });
+      // whoever stayed shuffles over to make room for a newcomer, or, once a racer has slipped off, to close the gap
+      for (const r of racers) {
+        if (moved.includes(r) || fell.includes(r) || r.out || r.place || r.pos < 0) continue;
+        const p = spot(r);
+        if (Math.abs(p.x - r.at.x) < 0.05 && Math.abs(p.y - r.at.y) < 0.05) continue;
+        const left = fell.filter((f) => from.get(f) === r.pos).map((f) => wait(f) + 260);
+        jobs.push(hop(r, p, { scoot: true, delay: Math.max(100, ...left) }));
+      }
+      setTimeout(refresh, reduce ? 0 : 450);
+      status.textContent = me.place ? `You reached the island ${ord(me.place)}!` : `Level won on the first try: you hop to pad ${me.pos + 1}.`;
+      await Promise.all(jobs);
+      if (me.place) {
+        await sleep(reduce ? 0 : 700); // a moment to see yourself on the island
+        show(me.place <= 3 ? 'trophy' : 'gift');
+      }
     };
-    const reset = () => {
+
+    const reset = (animate: boolean) => {
       over = false;
       finished = 0;
-      for (const r of racers) {
-        r.pos = -1;
-        r.out = false;
-        r.place = 0;
-        r.el.classList.remove('out', 'hop');
-        place(r, false);
-      }
+      tick = 0;
+      board.querySelectorAll('.ring, .drop, .bit').forEach((e) => e.remove());
+      racers.forEach((r, i) => {
+        stop(r);
+        Object.assign(r, { pos: -1, out: false, place: 0, t: 0, wet: undefined });
+        r.el.classList.remove('out');
+        r.el.classList.add('docked');
+        if (r.medal) r.medal.hidden = true;
+        set(r, r.dock);
+        // back on the dock: each drops in and lands
+        if (animate && !reduce) {
+          const opts = { duration: 560, delay: i * 80, fill: 'backwards' as const };
+          r.el.animate(
+            [
+              { opacity: 0, transform: 'translateY(-45%)', easing: 'cubic-bezier(.5,0,.9,.6)' },
+              { opacity: 1, transform: 'none', offset: 0.5 },
+              { opacity: 1, transform: 'none' },
+            ],
+            opts,
+          );
+          r.body.animate(
+            [
+              { transform: 'scale(0.92, 1.08)' },
+              { transform: 'scale(0.92, 1.08)', offset: 0.48 },
+              { transform: 'scale(1.16, 0.84)', offset: 0.6 },
+              { transform: 'scale(0.97, 1.04)', offset: 0.8 },
+              { transform: 'none' },
+            ],
+            opts,
+          );
+        }
+      });
       result.hidden = true;
       winBtn.hidden = failBtn.hidden = false;
       againBtn.hidden = true;
@@ -552,22 +806,21 @@ const principles = [
     const take = () => { touched = Date.now(); };
     winBtn.addEventListener('click', () => { take(); turn(true); });
     failBtn.addEventListener('click', () => { take(); turn(false); });
-    againBtn.addEventListener('click', () => { take(); reset(); });
-    reset();
+    againBtn.addEventListener('click', () => { take(); reset(true); });
+    reset(false);
     if (!reduce) {
+      const idle = () => race.hasAttribute('data-live') && !document.hidden && Date.now() - touched >= 12000;
       (async () => {
         for (;;) {
-          await sleep(1250);
-          if (!race.hasAttribute('data-live') || document.hidden || Date.now() - touched < 12000) continue;
+          await sleep(over ? 2800 : 900);
+          if (!idle()) continue;
           if (over) {
-            await sleep(2600);
-            if (Date.now() - touched < 12000) continue;
-            reset();
+            reset(true);
             loop++;
             continue;
           }
           // every third race shows the other ending
-          turn(!(loop % 3 === 2 && me.pos === 4));
+          await turn(!(loop % 3 === 2 && me.pos === 4));
         }
       })();
     }
@@ -922,13 +1175,6 @@ const principles = [
   @keyframes bob {
     50% { transform: translateY(0.5cqw) rotate(0.6deg); }
   }
-  /* a ring on the water where a racer lands */
-  .b-pad.land {
-    animation: bob 4.2s ease-in-out infinite, land 520ms var(--ease-out);
-  }
-  @keyframes land {
-    40% { scale: 1.08 0.9; }
-  }
   .b-dock {
     position: absolute;
     left: 50%;
@@ -943,30 +1189,53 @@ const principles = [
     top: var(--y);
     width: calc(15% * var(--s));
     translate: -50% -88%;
-    transition: left 560ms cubic-bezier(0.4, 0, 0.3, 1), top 560ms cubic-bezier(0.4, 0, 0.3, 1), width 560ms var(--ease-out);
+    /* a hop is drawn around the feet */
+    transform-origin: 50% 88%;
     z-index: 2;
   }
   .racer img {
     display: block;
     width: 100%;
     height: auto;
-    filter: drop-shadow(0 0.8cqw 0.8cqw rgb(4 38 46 / 0.35));
+    filter: var(--tint,) drop-shadow(0 0.8cqw 0.8cqw rgb(4 38 46 / 0.35));
   }
-  .racer.me {
-    z-index: 3;
+  .racer .body {
+    position: relative;
+    display: block;
+    transform-origin: 50% 88%;
   }
-  .racer.hop img {
-    animation: hop 560ms cubic-bezier(0.3, 0, 0.4, 1);
+  /* on the dock: seen from behind */
+  .racer .back {
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    bottom: 3%;
+    visibility: hidden;
   }
-  @keyframes hop {
-    0% { transform: scale(1.06, 0.92); }
-    20% { transform: translateY(-18%) scale(0.95, 1.06); }
-    55% { transform: translateY(-34%) scale(0.98, 1.02); }
-    86% { transform: translateY(0) scale(1.1, 0.88); }
-    100% { transform: none; }
+  .racer.docked .front {
+    visibility: hidden;
+  }
+  .racer.docked .back {
+    visibility: visible;
+  }
+  /* the crown, cut from the front art, on the back of your head */
+  .crown {
+    position: absolute;
+    left: 46%;
+    top: -15%;
+    width: 72%;
+    aspect-ratio: 125 / 56;
+    translate: -50% 0;
+    overflow: hidden;
+  }
+  .racer .crown img {
+    width: 160.8%;
+    max-width: none;
+    margin-left: -32%;
+    filter: none;
   }
   /* fallen in: only the head shows, bobbing */
-  .racer.out img {
+  .racer.out .body {
     clip-path: inset(0 0 46% 0);
     transform: translateY(30%);
     animation: swim 2.6s ease-in-out infinite;
@@ -975,7 +1244,7 @@ const principles = [
     content: '';
     position: absolute;
     left: 50%;
-    bottom: 4%;
+    bottom: 10%;
     width: 110%;
     aspect-ratio: 3 / 1;
     translate: -50% 0;
@@ -990,11 +1259,19 @@ const principles = [
     from { scale: 0.4; opacity: 1; }
     to { scale: 1.3; opacity: 0; }
   }
-  .you {
+  .you,
+  .medal {
     position: absolute;
     left: 50%;
     bottom: -4%;
     translate: -50% 0;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 3cqw;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .you {
     display: inline-flex;
     align-items: center;
     gap: 0.4em;
@@ -1002,13 +1279,9 @@ const principles = [
     border-radius: 0.5em;
     background: #f43f8a;
     box-shadow: 0 0.15em 0 #b51e62;
-    color: #fff;
-    font-family: var(--font-display);
-    font-size: 3cqw;
-    font-weight: 700;
-    white-space: nowrap;
   }
-  .you b {
+  .you b,
+  .medal {
     display: inline-grid;
     place-items: center;
     min-width: 1.7em;
@@ -1018,14 +1291,54 @@ const principles = [
     background: #1c1c22;
     font-size: 0.85em;
   }
+  /* a finisher's place, under its feet on the island */
+  .medal {
+    bottom: -2%;
+    font-size: 2.6cqw;
+    box-shadow: 0 0 0 0.18em #fff;
+  }
+  .medal[hidden],
   .racer.out .you {
     display: none;
+  }
+  /* rings and drops on the water, made as racers land */
+  .board :global(.ring) {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    aspect-ratio: 3 / 1;
+    translate: -50% -50%;
+    border: 0.4cqw solid rgb(255 255 255 / 0.8);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .board :global(.drop) {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 1.4cqw;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: rgb(235 250 255 / 0.95);
+    pointer-events: none;
+  }
+  .board :global(.bit) {
+    position: absolute;
+    left: 50%;
+    top: 36%;
+    width: 1.8cqw;
+    height: 1cqw;
+    border-radius: 0.2cqw;
+    pointer-events: none;
   }
 
   .result {
     position: absolute;
     inset: 0;
-    z-index: 5;
+    z-index: 2000;
+    overflow: hidden;
     display: grid;
     place-items: center;
     background: radial-gradient(circle at 50% 45%, rgb(4 38 46 / 0.4), rgb(4 38 46 / 0.78));
@@ -1185,9 +1498,6 @@ const principles = [
   }
   .picking .layer:not(.lift) {
     opacity: 0.55;
-  }
-  .stack .racer {
-    transition: none;
   }
   .stack-side {
     display: grid;
@@ -1512,12 +1822,9 @@ const principles = [
   }
   @media (prefers-reduced-motion: reduce) {
     .b-pad,
-    .racer.out img,
+    .racer.out .body,
     .racer.out::after {
       animation: none;
-    }
-    .racer {
-      transition: none;
     }
   }
 </style>
