@@ -8,6 +8,8 @@ import Icon from '../components/Icon.astro';
 import { site } from '../data/site';
 import { projects, featured as allFeatured } from '../data/projects';
 
+const bySlug = (slug: string) => projects.find((p) => p.slug === slug);
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const showcase = projects.find((p) => p.prototype);
 const featured = allFeatured.filter((p) => p !== showcase).slice(0, showcase ? 4 : 6);
@@ -72,22 +74,60 @@ const years = projects.map((p) => p.year);
       About
       <span class="quiet">{site.name}.</span>
     </h2>
-    <div class="about-body">
-      <p class="help-lead">I can help you with</p>
-      <ul class="help" role="list">
-        {site.services.map((s) => (
-          <li>
-            <h3>{s.name}</h3>
-            <p>{s.text}</p>
-          </li>
-        ))}
-      </ul>
+    <div class="bio">
+      {site.about.map((para) => <p>{para}</p>)}
     </div>
+  </section>
+
+  <section class="career wrap" aria-labelledby="career-title">
+    <h2 id="career-title" class="career-title">Where I’ve worked</h2>
+    <ol class="jobs" role="list">
+      {site.experience.map((job) => (
+        <li class="job">
+          <p class="years">{job.years}</p>
+          <div class="job-body">
+            <div class="who">
+              <h3 class="studio">
+                {job.studio}
+                {job.note && <span class="note">{job.note}</span>}
+              </h3>
+              <p class="product">{job.product}</p>
+            </div>
+            <div class="what">
+            <p class="job-text">{job.text}</p>
+            {job.results && (
+              <ul class="results" role="list">
+                {job.results.map((r) => (
+                  <li><strong>{r.figure}</strong> {r.label}</li>
+                ))}
+              </ul>
+            )}
+            {job.work && (
+              <p class="job-work">
+                <span class="visually-hidden">Case studies: </span>
+                {job.work.map(bySlug).filter((p) => p !== undefined).map((p) => (
+                  <a href={`${base}/work/${p.slug}/`}>{p.title}</a>
+                ))}
+              </p>
+            )}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+    <dl class="background">
+      {site.background.map((b) => (
+        <div>
+          <dt>{b.label}</dt>
+          <dd>{b.text}</dd>
+        </div>
+      ))}
+    </dl>
   </section>
 
   <section class="contact wrap" aria-labelledby="contact-title">
     <h2 id="contact-title" class="display">
-      Have a project in mind?
+      Hiring a product designer for games?
       <span class="quiet">Let’s talk.</span>
     </h2>
     <div class="contact-actions">
@@ -98,8 +138,11 @@ const years = projects.map((p) => p.year);
       <button class="pill pill-light" type="button" data-mail="copy">
         <span data-mail-label>Copy email address</span>
       </button>
+      {site.socials.map((s) => (
+        <a class="pill pill-light" href={s.href} rel="me noopener">{s.label}</a>
+      ))}
     </div>
-    <noscript><p class="contact-note">These buttons need JavaScript. You can also reach me on LinkedIn, linked below.</p></noscript>
+    <noscript><p class="contact-note">The email buttons need JavaScript. You can also reach me on LinkedIn.</p></noscript>
   </section>
 </Layout>
 
@@ -270,46 +313,129 @@ const years = projects.map((p) => p.year);
   }
 
   .about {
-    margin-top: clamp(96px, 11vw, 152px);
-  }
-  .about {
     display: grid;
     grid-template-columns: 1fr 1.2fr;
     gap: 32px clamp(32px, 6vw, 96px);
+    margin-top: clamp(96px, 11vw, 152px);
   }
-  .about-body {
+  .bio {
     display: grid;
-    gap: 14px;
+    gap: 1em;
+    align-content: start;
   }
-  .help-lead {
-    color: var(--ink-2);
+  .bio p {
+    max-width: 58ch;
+    font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
   }
-  /* What I can help with: a name and one sentence each, on hairline rules */
-  .help {
+
+  /* Where I've worked: years on the left, the studio and what I did on hairline rules */
+  .career {
+    margin-top: clamp(72px, 9vw, 120px);
+  }
+  .career-title {
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    margin-bottom: clamp(16px, 2vw, 24px);
+  }
+  .jobs {
     margin: 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--line);
   }
-  .help li {
+  .job {
     display: grid;
-    grid-template-columns: minmax(8.5rem, 0.7fr) minmax(0, 2fr);
-    align-items: baseline;
-    gap: 6px 24px;
-    padding: 18px 0;
+    grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 4.4fr);
+    gap: 4px clamp(24px, 4vw, 64px);
+    padding: 22px 0;
     border-bottom: 1px solid var(--line);
   }
-  .help h3 {
+  .years {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.2em;
+  }
+  .job-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 4px clamp(24px, 4vw, 64px);
+  }
+  .studio {
     font-size: clamp(1.125rem, 1.6vw, 1.375rem);
     letter-spacing: -0.025em;
     line-height: 1.15;
   }
-  .help p {
-    max-width: 52ch;
+  .note {
+    margin-left: 0.45em;
+    color: var(--ink-2);
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .product {
+    margin-top: 4px;
+    color: var(--ink-2);
+  }
+  .what {
+    max-width: 56ch;
+  }
+  .job-text {
     font-size: 1.0625rem;
   }
+  .results {
+    display: grid;
+    gap: 4px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-2);
+  }
+  .results strong {
+    margin-right: 0.3em;
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .job-work {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 8px;
+    font-size: 0.9375rem;
+  }
+  .job-work a {
+    color: var(--ink);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+  .background {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px clamp(24px, 4vw, 64px);
+    margin: clamp(32px, 4vw, 48px) 0 0;
+  }
+  .background dt {
+    margin-bottom: 4px;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+  .background dd {
+    margin: 0;
+    max-width: 40ch;
+  }
+  @media (max-width: 860px) {
+    .job-body {
+      grid-template-columns: 1fr;
+    }
+    .what {
+      margin-top: 8px;
+    }
+    .background {
+      grid-template-columns: 1fr;
+    }
+  }
   @media (max-width: 560px) {
-    .help li {
+    .job {
       grid-template-columns: 1fr;
     }
   }

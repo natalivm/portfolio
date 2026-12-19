@@ -68,7 +68,7 @@ const space = p.theme === 'space';
     </h1>
     <dl class="facts">
       <div><dt>Client</dt><dd>{p.client}</dd></div>
-      <div><dt>Year</dt><dd>{p.year}</dd></div>
+      <div><dt>{p.period ? 'Years' : 'Year'}</dt><dd>{p.period ?? p.year}</dd></div>
       {p.role && <div><dt>Role</dt><dd>{p.role}</dd></div>}
       <div>
         <dt>Discipline</dt>
@@ -133,6 +133,25 @@ const space = p.theme === 'space';
     <BalloonSprint project={p} />
   ) : p.slug === 'bestplay' ? (
     <BestPlay project={p} />
+  ) : p.slug === 'beat-saber' ? (
+  <article class="wrap story">
+    <section>
+      <h2>My role</h2>
+      <p>
+        From January 2021 to August 2023 I worked at Beat Games, the Meta studio that makes Beat Saber. I set up
+        the studio’s UX practice and brought player personas into its design decisions. I hired and led a small
+        team of designers and developers, and created onboarding and training materials.
+      </p>
+    </section>
+    <section>
+      <h2>The menu above</h2>
+      <p>
+        Beat Saber’s main menu and song screen, rebuilt to work here in the browser. Turn the pages of music
+        packs, open one to choose a song, its mode, difficulty and modifiers, and claim rewards on the music pack
+        pass underneath.
+      </p>
+    </section>
+  </article>
   ) : (
   <article class="wrap story">
     <p class="sample">Sample case study. Replace this text with your own write-up.</p>

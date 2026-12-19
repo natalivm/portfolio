@@ -26,7 +26,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           </button>
         ))}
       </div>
-      <label class="switch">
+      {/* Only useful once some projects are quick views rather than case studies */}
+      <label class="switch" hidden={caseStudies.length === projects.length}>
         <input type="checkbox" data-cs />
         <span class="track" aria-hidden="true"></span>
         Case studies only <span class="n">{caseStudies.length}</span>
