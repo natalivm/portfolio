@@ -42,6 +42,15 @@ const RACERS = [
   { id: 'orange', img: 'pet-pink', w: 210, h: 260, back: 'orange', tint: 'hue-rotate(52deg) saturate(1.2)', name: 'Orange', dock: { x: 78, y: 88.5, s: 0.8 } },
 ];
 
+// The racer layer in the art kit: the pack spread up the river.
+const kitRacers = [
+  { img: 'corgi-crown', w: 201, h: 300, x: 56, y: 63.8, s: 0.82 },
+  { img: 'pet-pink', w: 210, h: 260, x: 35, y: 69.2, s: 0.86 },
+  { img: 'pet-purple', w: 214, h: 260, x: 40, y: 40.4, s: 0.56 },
+  { img: 'pet-pink', w: 210, h: 260, x: 66, y: 88.5, s: 0.8, tint: 'hue-rotate(52deg) saturate(1.2)' },
+  { img: 'pet-purple', w: 214, h: 260, x: 79, y: 84.5, s: 0.72, tint: 'hue-rotate(-62deg) saturate(1.15)' },
+];
+
 const layers = [
   { n: 'The river', t: 'One painted surface, calm in the middle and darker at the banks, so pads and racers read on top.' },
   { n: 'The shore', t: 'A jungle island at the top of the screen: the finish line, and the only place with depth.' },
@@ -104,33 +113,10 @@ const principles = [
 ---
 
 <article class="wrap case">
-  <div class="rr-pads" aria-hidden="true">
-    {[
-    { s: 'r', t: -15, o: 20, w: 78, k: 4, r: 8 },
-    { s: 'l', t: -8, o: 22, w: 66, k: 6, r: -6 },
-    { s: 'l', t: 2, o: 18, w: 84, k: 3, r: -10 },
-    { s: 'r', t: 6, o: 22, w: 70, k: 5, r: 12 },
-    { s: 'l', t: 13, o: 40, w: 58, k: 6, r: 6 },
-    { s: 'r', t: 18, o: 14, w: 88, k: 2, r: -6 },
-    { s: 'l', t: 25, o: 12, w: 74, k: 4, r: 14 },
-    { s: 'r', t: 31, o: 38, w: 60, k: 6, r: -12 },
-    { s: 'l', t: 38, o: 30, w: 90, k: 2, r: 4 },
-    { s: 'r', t: 44, o: 20, w: 76, k: 3, r: 9 },
-    { s: 'l', t: 51, o: 16, w: 62, k: 5, r: -8 },
-    { s: 'r', t: 57, o: 30, w: 86, k: 4, r: -3 },
-    { s: 'l', t: 64, o: 28, w: 78, k: 7, r: 10 },
-    { s: 'r', t: 70, o: 12, w: 64, k: 6, r: 16 },
-    { s: 'l', t: 77, o: 14, w: 86, k: 3, r: -14 },
-    { s: 'r', t: 83, o: 26, w: 80, k: 2, r: 6 },
-    { s: 'l', t: 90, o: 36, w: 60, k: 5, r: 2 },
-    { s: 'r', t: 96, o: 16, w: 72, k: 4, r: -9 },
-    ].map((d) => (
-      <img class={d.s} src={art(`pad-${d.k}`)} width="300" height="120" alt="" loading="lazy" decoding="async" style={`--t:${d.t}%;--o:${d.o}px;--w:${d.w}px;--r:${d.r}deg`} />
-    ))}
-  </div>
-  <section class="sec">
+  <!-- 1. The event, and the board to play -->
+  <section class="chapter">
     <div class="sec-head" data-fig>
-      <h2 class="ribbon"><span>River Race</span></h2>
+      <h2 class="ribbon"><span>How it plays</span></h2>
       <div>
         <p>
           River Race is a timed event in Sort Journey, a puzzle game by Bluetile Games. Racers start
@@ -143,24 +129,6 @@ const principles = [
             <a class="pill pill-light" href={p.link.href} target="_blank" rel="noopener">{p.link.label}</a>
           </p>
         )}
-      </div>
-    </div>
-    <ol class="structure" role="list">
-      {rules.map((s, i) => (
-        <li>
-          <span class="step" aria-hidden="true">{i + 1}</span>
-          <h3>{s.name}</h3>
-          <p>{s.text}</p>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head" data-fig>
-      <h2 class="ribbon"><span>Play the race</span></h2>
-      <div>
-        <p>The board, rebuilt from the game’s own layers. It races by itself; press a button to take over.</p>
       </div>
     </div>
 
@@ -197,190 +165,30 @@ const principles = [
       </div>
 
       <div class="race-side">
-        <ol class="race-steps" role="list">
-          <li><span class="step" aria-hidden="true">1</span>Every first-try win: one pad up.</li>
-          <li><span class="step" aria-hidden="true">2</span>One loss: into the water.</li>
-          <li><span class="step" aria-hidden="true">3</span>Top three take the trophies.</li>
+        <ol class="rules" role="list">
+          {rules.map((s, i) => (
+            <li>
+              <span class="step" aria-hidden="true">{i + 1}</span>
+              <h3>{s.name}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))}
         </ol>
-        <div class="race-ctl">
-          <button class="g-btn" type="button" data-win>Level <span data-next>1</span></button>
-          <button class="g-btn fail" type="button" data-fail>Fail this level</button>
-          <button class="g-btn again" type="button" data-again hidden>Race again</button>
+        <div class="race-play">
+          <p class="race-hint">The board is rebuilt from the game’s own layers. It races by itself; press a button to take over.</p>
+          <div class="race-ctl">
+            <button class="g-btn" type="button" data-win>Level <span data-next>1</span></button>
+            <button class="g-btn fail" type="button" data-fail>Fail this level</button>
+            <button class="g-btn again" type="button" data-again hidden>Race again</button>
+          </div>
+          <p class="race-status" aria-live="polite" data-status>Five racers on the dock. You wear the crown.</p>
         </div>
-        <p class="race-status" aria-live="polite" data-status>Five racers on the dock. You wear the crown.</p>
       </div>
     </figure>
   </section>
 
-  <section class="sec">
-    <div class="sec-head" data-fig>
-      <h2 class="ribbon"><span>Art kit</span></h2>
-      <div><p>The board is six layers. Taken apart, each one has a single job.</p></div>
-    </div>
-
-    <figure class="fig stack-fig" data-fig data-stack>
-      <div class="stack" aria-hidden="true">
-        <div class="stack-in">
-          <div class="layer" style="--i:0" data-layer="0"><img class="b-water" src={art('water')} width="1290" height="1723" alt="" loading="lazy" decoding="async" /></div>
-          <div class="layer" style="--i:1" data-layer="1"><img class="b-shore" src={art('shore')} width="1320" height="1191" alt="" loading="lazy" decoding="async" /></div>
-          <div class="layer" style="--i:2" data-layer="2">
-            {PADS.map((pd) => (
-              <img class="b-pad" src={art(`pad-${pd.k}`)} width="300" height="120" alt="" loading="lazy" decoding="async" style={`--x:${pd.x}%;--y:${pd.y}%;--w:${pd.w}%`} />
-            ))}
-          </div>
-          <div class="layer" style="--i:3" data-layer="3">
-            <img class="b-dock" src={art('dock')} width="720" height="526" alt="" loading="lazy" decoding="async" />
-            <div class="b-sign l"><img src={art('sign')} width="406" height="420" alt="" loading="lazy" decoding="async" /></div>
-            <div class="b-sign r"><img src={art('sign')} width="406" height="420" alt="" loading="lazy" decoding="async" /></div>
-          </div>
-          <div class="layer" style="--i:4" data-layer="4"><img class="b-pod" src={art('pod')} width="1000" height="451" alt="" loading="lazy" decoding="async" /></div>
-          <div class="layer" style="--i:5" data-layer="5">
-            {[
-              { img: 'corgi-crown', x: 56, y: 64.5, s: 0.82 },
-              { img: 'pet-pink', x: 35, y: 70, s: 0.86 },
-              { img: 'pet-purple', x: 40, y: 41, s: 0.56 },
-              { img: 'pet-pink', x: 70, y: 95, s: 1, tint: 'hue-rotate(52deg) saturate(1.2)' },
-              { img: 'pet-purple', x: 84, y: 90, s: 1, tint: 'hue-rotate(-62deg) saturate(1.15)' },
-            ].map((r) => (
-              <div class="racer still" style={`--x:${r.x}%;--y:${r.y}%;--s:${r.s}`}>
-                <img src={art(r.img)} width="216" height="260" alt="" loading="lazy" decoding="async" style={r.tint ? `filter:${r.tint}` : undefined} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div class="stack-side">
-        <ol class="legend" role="list">
-          {layers.map((l, i) => (
-            <li data-legend={i}>
-              <button type="button" data-pick={i}>
-                <span class="step" aria-hidden="true">{i + 1}</span>
-                <span class="lg-text"><strong>{l.n}</strong><span>{l.t}</span></span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button class="pill pill-light stack-toggle" type="button" data-toggle aria-pressed="true">Put it together</button>
-      </div>
-    </figure>
-
-    <div class="cast" data-fig>
-      <div class="cast-row">
-        <h3>The racers</h3>
-        <p>One model, one bright colour each. From behind on the dock, facing you on the pads.</p>
-        <ul class="backs" role="list">
-          {backs.map((b, i) => (
-            <li class="rise" style={`--k:${i}`}><img src={art(`back-${b}`)} width="192" height="240" alt={`A ${b} pet seen from behind`} loading="lazy" decoding="async" /></li>
-          ))}
-        </ul>
-        <ul class="fronts" role="list">
-          <li class="rise" style="--k:2"><img src={art('corgi-crown')} width="201" height="300" alt="The player: a corgi wearing a gold crown" loading="lazy" decoding="async" /><span>You</span></li>
-          <li class="rise" style="--k:3"><img src={art('pet-pink')} width="210" height="260" alt="A pink pet facing forward" loading="lazy" decoding="async" /><span>Rival</span></li>
-          <li class="rise" style="--k:4"><img src={art('pet-purple')} width="214" height="260" alt="A purple pet facing forward" loading="lazy" decoding="async" /><span>Rival</span></li>
-        </ul>
-      </div>
-      <div class="cast-row">
-        <h3>Prizes</h3>
-        <p>Each trophy pops up out of its leaves; the gift is for everyone who finishes.</p>
-        <ul class="trophies" role="list">
-          {trophies.map((t, i) => (
-            <li class="trophy" style={`--i:${i};--h:${t.h}%`} data-trophy>
-              <img class="leaf" src={art('leaves')} width="700" height="545" alt="" loading="lazy" decoding="async" />
-              <img class="cup" src={art(t.img)} width="328" height="480" alt={t.alt} loading="lazy" decoding="async" />
-              <span class="place">{t.label}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <img class="pins rise" src={art('pins')} width="1400" height="158" alt="Seven map pins in the racers’ colours" loading="lazy" decoding="async" />
-    </div>
-
-    <ul class="notes cols" role="list">
-      <li><h3>Painted with AI, finished by edit</h3><p>The racers, pads, signs and prizes were generated with AI image tools, then refined with follow-up edits: leaves and water taken out, backgrounds removed, edges cleaned for the river.</p></li>
-      <li><h3>Built to be assembled</h3><p>Every piece is a separate layer, so the game places pads, racers and trophies in code, and numbers sit on the trophies as live text.</p></li>
-    </ul>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head" data-fig>
-      <h2>The board</h2>
-      <div><p>Four moments of one race, as they were drawn.</p></div>
-    </div>
-    <ol class="phones four" role="list" data-fig>
-      {boardScreens.map((sc, i) => (
-        <li class="rise" style={`--k:${i}`}>
-          <img src={art(sc.img)} width="640" height="1387" alt={sc.alt} loading="lazy" decoding="async" />
-          <h3>{sc.h}</h3>
-          <p>{sc.t}</p>
-        </li>
-      ))}
-    </ol>
-    <div class="fill" data-fig>
-      <div class="fill-text">
-        <h3>The podium fills up</h3>
-        <p>Whoever reaches the island first takes the gold spot; the next two take silver and bronze. A racer who failed bobs in the water near the start.</p>
-      </div>
-      <ol class="fill-phones" role="list">
-        {fillScreens.map((sc, i) => (
-          <li class="rise" style={`--k:${i}`}><img src={art(sc.img)} width="640" height="1387" alt={sc.alt} loading="lazy" decoding="async" /></li>
-        ))}
-      </ol>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head" data-fig>
-      <h2>Popups</h2>
-      <div><p>The game’s own popup frame, with the river inside it. Leaving early always asks first.</p></div>
-    </div>
-    <ol class="popups" role="list" data-fig>
-      {popups.map((pp, i) => (
-        <li class="rise" style={`--k:${i}`}>
-          <img src={art(pp.img)} width="640" height="1387" alt={pp.alt} loading="lazy" decoding="async" />
-          <p>{pp.name}</p>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head" data-fig>
-      <h2 class="ribbon"><span>Rewards</span></h2>
-      <div>
-        <p>A trophy in its leaves for the top three, a gift for everyone else who finishes, then the prize to claim.</p>
-        <p class="aside">Drawn while the event was still called Jungle Race.</p>
-      </div>
-    </div>
-    <ol class="popups" role="list" data-fig>
-      {rewards.map((rw, i) => (
-        <li class="rise" style={`--k:${i}`}>
-          <img src={art(rw.img)} width="640" height="1387" alt={rw.alt} loading="lazy" decoding="async" />
-          <p>{rw.name}</p>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head" data-fig>
-      <h2>On Home</h2>
-      <div><p>Between races the result stays on Home as a badge in the corner: your trophy in leaves, with the time to the next race.</p></div>
-    </div>
-    <ol class="phones homes" role="list" data-fig>
-      {homes.map((h, i) => (
-        <li class="rise" style={`--k:${i}`}>
-          <div class="shot">
-            <img src={art(h.img)} width="640" height="1387" alt={h.alt} loading="lazy" decoding="async" />
-            <span class="lens" aria-hidden="true" style={`background-image:url(${art(h.img)})`}></span>
-          </div>
-          <h3>{h.h}</h3>
-          <p>{h.t}</p>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <section class="sec">
+  <!-- 2. The thinking -->
+  <section class="chapter">
     <div class="sec-head" data-fig>
       <h2 class="ribbon"><span>Art direction</span></h2>
       <div><p>The rules the race was drawn to.</p></div>
@@ -394,6 +202,174 @@ const principles = [
         </li>
       ))}
     </ol>
+  </section>
+
+  <!-- 3. The pieces: six layers side by side, then the racers and prizes -->
+  <section class="chapter">
+    <div class="sec-head" data-fig>
+      <h2 class="ribbon"><span>Art kit</span></h2>
+      <div><p>The board is six layers. Taken apart, each one has a single job.</p></div>
+    </div>
+
+    <ol class="kit" role="list" data-fig>
+      {layers.map((l, i) => (
+        <li class="rise" style={`--k:${i}`}>
+          <div class:list={['kit-frame', i === 0 && 'whole']} aria-hidden="true">
+            <img class="b-water" src={art('water')} width="1290" height="1723" alt="" loading="lazy" decoding="async" />
+            {i === 1 && <img class="b-shore" src={art('shore')} width="1320" height="1191" alt="" loading="lazy" decoding="async" />}
+            {i === 2 && PADS.map((pd) => (
+              <img class="b-pad still" src={art(`pad-${pd.k}`)} width="300" height="120" alt="" loading="lazy" decoding="async" style={`--x:${pd.x}%;--y:${pd.y}%;--w:${pd.w}%`} />
+            ))}
+            {i === 3 && (
+              <Fragment>
+                <img class="b-dock" src={art('dock')} width="720" height="526" alt="" loading="lazy" decoding="async" />
+                <div class="b-sign l"><img src={art('sign')} width="406" height="420" alt="" loading="lazy" decoding="async" /></div>
+                <div class="b-sign r"><img src={art('sign')} width="406" height="420" alt="" loading="lazy" decoding="async" /></div>
+              </Fragment>
+            )}
+            {i === 4 && <img class="b-pod" src={art('pod')} width="1000" height="451" alt="" loading="lazy" decoding="async" />}
+            {i === 5 && kitRacers.map((r) => (
+              <div class="racer still" style={`--x:${r.x}%;--y:${r.y}%;--s:${r.s}`}>
+                <img src={art(r.img)} width={r.w} height={r.h} alt="" loading="lazy" decoding="async" style={r.tint ? `--tint:${r.tint}` : undefined} />
+              </div>
+            ))}
+          </div>
+          <h3><span class="step" aria-hidden="true">{i + 1}</span>{l.n}</h3>
+          <p>{l.t}</p>
+        </li>
+      ))}
+    </ol>
+
+    <div class="cast" data-fig>
+      <div class="cast-row">
+        <div class="cast-text">
+          <h3>The racers</h3>
+          <p>One model, one bright colour each. From behind on the dock, facing you on the pads.</p>
+        </div>
+        <div class="cast-art">
+          <ul class="backs" role="list">
+            {backs.map((b, i) => (
+              <li class="rise" style={`--k:${i}`}><img src={art(`back-${b}`)} width="192" height="240" alt={`A ${b} pet seen from behind`} loading="lazy" decoding="async" /></li>
+            ))}
+          </ul>
+          <ul class="fronts" role="list">
+            <li class="rise" style="--k:2"><img src={art('corgi-crown')} width="201" height="300" alt="The player: a corgi wearing a gold crown" loading="lazy" decoding="async" /><span>You</span></li>
+            <li class="rise" style="--k:3"><img src={art('pet-pink')} width="210" height="260" alt="A pink pet facing forward" loading="lazy" decoding="async" /><span>Rival</span></li>
+            <li class="rise" style="--k:4"><img src={art('pet-purple')} width="214" height="260" alt="A purple pet facing forward" loading="lazy" decoding="async" /><span>Rival</span></li>
+          </ul>
+          <img class="pins rise" src={art('pins')} width="1400" height="158" alt="Seven map pins in the racers’ colours" loading="lazy" decoding="async" />
+        </div>
+      </div>
+      <div class="cast-row">
+        <div class="cast-text">
+          <h3>Prizes</h3>
+          <p>Each trophy pops up out of its leaves; the gift is for everyone who finishes.</p>
+        </div>
+        <div class="cast-art">
+          <ul class="trophies" role="list">
+            {trophies.map((t, i) => (
+              <li class="trophy" style={`--i:${i};--h:${t.h}%`} data-trophy>
+                <img class="leaf" src={art('leaves')} width="700" height="545" alt="" loading="lazy" decoding="async" />
+                <img class="cup" src={art(t.img)} width="328" height="480" alt={t.alt} loading="lazy" decoding="async" />
+                <span class="place">{t.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <ul class="notes cols" role="list">
+      <li><h3>Painted with AI, finished by edit</h3><p>The racers, pads, signs and prizes were generated with AI image tools, then refined with follow-up edits: leaves and water taken out, backgrounds removed, edges cleaned for the river.</p></li>
+      <li><h3>Built to be assembled</h3><p>Every piece is a separate layer, so the game places pads, racers and trophies in code, and numbers sit on the trophies as live text.</p></li>
+    </ul>
+  </section>
+
+  <!-- 4. Every screen of the event -->
+  <section class="chapter">
+    <div class="sec-head" data-fig>
+      <h2 class="ribbon"><span>Screens</span></h2>
+      <div><p>The event from start to finish: the board, its popups, the rewards and the badge it leaves on Home.</p></div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-head" data-fig>
+        <h3>The board</h3>
+        <p>Four moments of one race, as they were drawn.</p>
+      </div>
+      <ol class="phones" role="list" data-fig>
+        {boardScreens.map((sc, i) => (
+          <li class="rise" style={`--k:${i}`}>
+            <img src={art(sc.img)} width="640" height="1387" alt={sc.alt} loading="lazy" decoding="async" />
+            <h4>{sc.h}</h4>
+            <p>{sc.t}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="fill" data-fig>
+        <div class="fill-text">
+          <h4>The podium fills up</h4>
+          <p>Whoever reaches the island first takes the gold spot; the next two take silver and bronze. A racer who failed bobs in the water near the start.</p>
+        </div>
+        <ol class="fill-phones" role="list">
+          {fillScreens.map((sc, i) => (
+            <li class="rise" style={`--k:${i + 1}`}><img src={art(sc.img)} width="640" height="1387" alt={sc.alt} loading="lazy" decoding="async" /></li>
+          ))}
+        </ol>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-head" data-fig>
+        <h3>Popups</h3>
+        <p>The game’s own popup frame, with the river inside it. Leaving early always asks first.</p>
+      </div>
+      <ol class="popups" role="list" data-fig>
+        {popups.map((pp, i) => (
+          <li class="rise" style={`--k:${i}`}>
+            <img src={art(pp.img)} width="640" height="1387" alt={pp.alt} loading="lazy" decoding="async" />
+            <p>{pp.name}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <div class="sub">
+      <div class="sub-head" data-fig>
+        <h3>Rewards</h3>
+        <div>
+          <p>A trophy in its leaves for the top three, a gift for everyone else who finishes, then the prize to claim.</p>
+          <p class="aside">Drawn while the event was still called Jungle Race.</p>
+        </div>
+      </div>
+      <ol class="popups" role="list" data-fig>
+        {rewards.map((rw, i) => (
+          <li class="rise" style={`--k:${i}`}>
+            <img src={art(rw.img)} width="640" height="1387" alt={rw.alt} loading="lazy" decoding="async" />
+            <p>{rw.name}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <div class="sub">
+      <div class="sub-head" data-fig>
+        <h3>On Home</h3>
+        <p>Between races the result stays on Home as a badge in the corner: your trophy in leaves, with the time to the next race.</p>
+      </div>
+      <ol class="phones homes" role="list" data-fig>
+        {homes.map((h, i) => (
+          <li class="rise" style={`--k:${i}`}>
+            <div class="shot">
+              <img src={art(h.img)} width="640" height="1387" alt={h.alt} loading="lazy" decoding="async" />
+              <span class="lens" aria-hidden="true" style={`background-image:url(${art(h.img)})`}></span>
+            </div>
+            <h4>{h.h}</h4>
+            <p>{h.t}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
   </section>
 </article>
 
@@ -858,105 +834,53 @@ const principles = [
     }
   }
 
-  // ---------- The layers: apart and together ----------
-  const stack = document.querySelector<HTMLElement>('[data-stack]');
-  if (stack) {
-    const toggle = stack.querySelector<HTMLButtonElement>('[data-toggle]')!;
-    let apart = true;
-    let touched = 0;
-    const set = (v: boolean) => {
-      apart = v;
-      stack.classList.toggle('apart', v);
-      toggle.textContent = v ? 'Put it together' : 'Take it apart';
-      toggle.setAttribute('aria-pressed', String(v));
-    };
-    const pick = (i: number | null) => {
-      stack.querySelectorAll<HTMLElement>('[data-layer]').forEach((l) => l.classList.toggle('lift', l.dataset.layer === String(i)));
-      stack.querySelectorAll<HTMLElement>('[data-legend]').forEach((l) => l.classList.toggle('on', l.dataset.legend === String(i)));
-      stack.classList.toggle('picking', i !== null);
-    };
-    set(true);
-    toggle.addEventListener('click', () => { touched = Date.now(); set(!apart); });
-    stack.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
-      const i = Number(b.dataset.pick);
-      b.addEventListener('pointerenter', () => { touched = Date.now(); if (!apart) set(true); pick(i); });
-      b.addEventListener('focus', () => { touched = Date.now(); if (!apart) set(true); pick(i); });
-      b.addEventListener('click', () => { touched = Date.now(); if (!apart) set(true); pick(i); });
-    });
-    stack.querySelector('.legend')!.addEventListener('pointerleave', () => pick(null));
-    if (!reduce) {
-      (async () => {
-        let k = 0;
-        for (;;) {
-          await sleep(1700);
-          if (!stack.hasAttribute('data-live') || document.hidden || Date.now() - touched < 9000) continue;
-          // walk through the layers one by one, then put the board back together
-          if (k < 6) { if (!apart) set(true); pick(k); }
-          else if (k === 6) { pick(null); set(false); }
-          k = (k + 1) % 8;
-        }
-      })();
-    }
-  }
 </script>
 
 <style>
-  /* Lily pads resting on the river, spread down both margins of wide screens; they scroll with the page */
-  .rr-pads {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-  }
-  .rr-pads img {
-    position: absolute;
-    top: var(--t);
-    width: var(--w);
-    height: auto;
-    rotate: var(--r);
-    filter: drop-shadow(0 6px 8px rgb(4 38 46 / 0.25));
-  }
-  /* measured from the window's edge, so they stay in the margin whatever the column width */
-  .rr-pads .l {
-    left: calc((100% - 100vw) / 2 + var(--o));
-  }
-  .rr-pads .r {
-    right: calc((100% - 100vw) / 2 + var(--o));
-  }
-  @media (max-width: 1399px) {
-    .rr-pads {
-      display: none;
-    }
-  }
-
+  /* Four chapters, each opened by the race's banner; wide space between chapters, closer within one */
   .case {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(72px, 9vw, 128px);
-    margin-top: clamp(56px, 7vw, 96px);
+    gap: clamp(112px, 12vw, 176px);
+    margin-top: clamp(72px, 8vw, 112px);
   }
-  .sec {
+  .chapter {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 40px);
+    gap: clamp(40px, 4.4vw, 64px);
   }
-  .sec-head {
+  /* a gallery inside a chapter: its own plain head, then the screens */
+  .sub {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(24px, 2.6vw, 36px);
+  }
+  .sub + .sub {
+    margin-top: clamp(16px, 2.4vw, 32px);
+  }
+  .sec-head,
+  .sub-head {
     display: grid;
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
+    align-items: start;
     gap: 16px clamp(32px, 6vw, 96px);
   }
-  .sec-head h2 {
-    font-size: clamp(1.5rem, 2.2vw, 2rem);
+  .sub-head h3 {
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
-  .sec-head p {
+  .sec-head p,
+  .sub-head p {
     max-width: 64ch;
     font-size: 1.125rem;
   }
-  .sec-head p + p {
+  .sec-head p + p,
+  .sub-head p + p {
     margin-top: 0.8em;
   }
-  .sec-head .aside {
+  .sub-head .aside {
     color: var(--ink-2);
     font-size: 0.9375rem;
   }
@@ -1048,39 +972,28 @@ const principles = [
     line-height: 1;
   }
 
-  .structure,
   .principles,
-  .notes {
+  .notes,
+  .rules {
     display: grid;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .structure {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 24px clamp(16px, 2.4vw, 32px);
-  }
-  .structure li {
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    padding-top: 16px;
-    border-top: 2px solid var(--ink);
-  }
-  .structure h3,
   .principles h3,
   .notes h3,
   .cast h3,
-  .fill h3 {
+  .kit h3 {
     font-size: clamp(1.125rem, 1.6vw, 1.375rem);
     letter-spacing: -0.025em;
     line-height: 1.15;
   }
-  .structure p,
   .principles p,
   .notes p,
   .cast p,
-  .fill p {
+  .kit p,
+  .fill p,
+  .rules p {
     color: var(--ink-2);
   }
   .notes.cols {
@@ -1123,15 +1036,9 @@ const principles = [
     transform: translateY(18px);
   }
 
-  /* ---------- The board (shared by the race and the layers) ---------- */
-  .board,
-  .layer {
-    position: absolute;
-    inset: 0;
-  }
+  /* ---------- The board (its pieces are shared with the art kit) ---------- */
   .board {
     position: relative;
-    inset: auto;
     aspect-ratio: 9 / 16;
     overflow: hidden;
     border-radius: clamp(20px, 2.4vw, 32px);
@@ -1421,29 +1328,49 @@ const principles = [
     from { transform: translateY(20%); opacity: 0; }
   }
 
+  /* the board, and beside it the four rules, then the controls */
   .race {
     display: grid;
     grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
     align-items: center;
-    gap: clamp(28px, 5vw, 80px);
+    gap: clamp(32px, 6vw, 96px);
+  }
+  /* the whole board fits the window on a laptop */
+  .race .board {
+    width: min(100%, calc((100svh - 140px) * 9 / 16));
+    justify-self: center;
   }
   .race-side {
     display: grid;
-    gap: 28px;
-    max-width: 30rem;
+    gap: clamp(32px, 4vw, 48px);
+    max-width: 34rem;
   }
-  .race-steps {
+  .rules {
+    gap: 22px;
+  }
+  .rules li {
     display: grid;
-    gap: 14px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 1.125rem;
-  }
-  .race-steps li {
-    display: flex;
+    grid-template-columns: 1.9rem minmax(0, 1fr);
     align-items: center;
-    gap: 14px;
+    gap: 4px 16px;
+  }
+  .rules h3 {
+    font-size: 1.125rem;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .rules p {
+    grid-column: 2;
+    max-width: 44ch;
+  }
+  .race-play {
+    display: grid;
+    gap: 16px;
+    padding-top: clamp(24px, 3vw, 32px);
+    border-top: 1px solid var(--line);
+  }
+  .race-hint {
+    max-width: 44ch;
   }
   .race-ctl {
     display: flex;
@@ -1489,87 +1416,58 @@ const principles = [
   .race-status {
     min-height: 3em;
     color: var(--ink-2);
+    font-size: 0.9375rem;
   }
 
-  /* ---------- Layers, taken apart ---------- */
-  .stack-fig {
+  /* ---------- Art kit: the six layers side by side ---------- */
+  .kit {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(28px, 5vw, 72px);
-  }
-  .stack {
-    perspective: 1800px;
-    padding: clamp(20px, 3vw, 40px) 0;
-  }
-  .stack-in {
-    position: relative;
-    width: min(100%, 360px);
-    margin: 0 auto;
-    aspect-ratio: 9 / 16;
-    container-type: inline-size;
-    transform-style: preserve-3d;
-    transition: transform 1100ms cubic-bezier(0.5, 0, 0.2, 1);
-  }
-  .apart .stack-in {
-    transform: translateY(8%) rotateX(52deg) rotateZ(-30deg) scale(0.74);
-  }
-  .layer {
-    overflow: hidden;
-    border-radius: 18px;
-    transform-style: preserve-3d;
-    transition: transform 1100ms cubic-bezier(0.5, 0, 0.2, 1), opacity 400ms var(--ease-out), box-shadow 600ms var(--ease-out);
-  }
-  .apart .layer {
-    transform: translateZ(calc(var(--i) * 46px));
-    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7);
-  }
-  .apart .layer.lift {
-    transform: translateZ(calc(var(--i) * 46px + 56px));
-    box-shadow: inset 0 0 0 3px #fff, 0 0 34px rgb(255 255 255 / 0.6);
-  }
-  .picking .layer:not(.lift) {
-    opacity: 0.55;
-  }
-  .stack-side {
-    display: grid;
-    gap: 22px;
-  }
-  .legend {
-    display: grid;
-    gap: 4px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 32px clamp(12px, 1.6vw, 20px);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .legend button {
-    display: flex;
-    gap: 14px;
-    width: 100%;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 14px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color var(--t-fast) var(--ease-out);
-  }
-  .legend .on button,
-  .legend button:hover {
-    background: rgb(255 255 255 / 0.3);
-  }
-  .lg-text {
+  .kit li {
     display: grid;
-    gap: 2px;
+    align-content: start;
+    gap: 8px;
   }
-  .lg-text span {
-    color: var(--ink-2);
+  /* each layer alone, over a faint river so you can see where it sits */
+  .kit-frame {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border-radius: clamp(14px, 1.6vw, 20px);
+    background: #0d5360;
+    box-shadow: 0 22px 36px -22px rgb(4 38 46 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.18);
+    container-type: inline-size;
+  }
+  .kit-frame .b-water {
+    opacity: 0.26;
+    filter: saturate(0.6);
+  }
+  .kit-frame.whole .b-water {
+    opacity: 1;
+    filter: none;
+  }
+  .kit-frame .b-pad {
+    animation: none;
+  }
+  .kit h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.0625rem;
+  }
+  .kit h3 .step {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.8125rem;
+  }
+  .kit p {
     font-size: 0.9375rem;
-  }
-  .stack-toggle {
-    justify-self: start;
   }
 
   /* ---------- Racers and prizes ---------- */
@@ -1580,19 +1478,16 @@ const principles = [
   .cast-row {
     display: grid;
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
-    gap: 8px clamp(32px, 6vw, 96px);
+    align-items: start;
+    gap: 16px clamp(32px, 6vw, 96px);
   }
-  .cast-row > h3,
-  .cast-row > p {
-    grid-column: 1;
+  .cast-text {
+    display: grid;
+    gap: 8px;
   }
-  .cast-row > p {
-    grid-row: 2;
-    align-self: start;
-  }
-  .cast-row > ul {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .cast-art {
+    display: grid;
+    gap: clamp(20px, 2.4vw, 32px);
   }
   .backs,
   .fronts,
@@ -1623,15 +1518,13 @@ const principles = [
     transform: translateY(-10%) scale(1.04);
   }
   .fronts {
-    grid-row: 3 !important;
     gap: clamp(16px, 3vw, 40px);
-    margin-top: 18px;
   }
   .fronts li {
     display: grid;
     justify-items: center;
     gap: 6px;
-    width: clamp(70px, 11vw, 130px);
+    width: clamp(64px, 7.4vw, 104px);
   }
   .fronts span {
     font-weight: 600;
@@ -1698,9 +1591,8 @@ const principles = [
     70% { transform: scale(1.06, 0.92); }
   }
   .pins {
-    width: min(100%, 820px);
+    width: min(100%, 560px);
     height: auto;
-    justify-self: end;
     filter: drop-shadow(0 10px 10px rgb(4 38 46 / 0.25));
   }
 
@@ -1734,28 +1626,30 @@ const principles = [
   .phones img {
     margin-bottom: 14px;
   }
-  .phones h3 {
+  .phones p {
+    color: var(--ink-2);
+  }
+  .phones h4,
+  .fill h4 {
     font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
     letter-spacing: -0.02em;
     line-height: 1.2;
   }
-  .phones p {
-    color: var(--ink-2);
-  }
   .fill {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-    align-items: center;
-    gap: clamp(24px, 5vw, 72px);
-    margin-top: clamp(16px, 3vw, 40px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px clamp(16px, 3vw, 40px);
+    margin-top: clamp(8px, 1.6vw, 24px);
   }
   .fill-text {
     display: grid;
+    align-content: start;
     gap: 8px;
   }
   .fill-phones {
+    grid-column: 2 / span 3;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(12px, 2vw, 24px);
+    gap: clamp(16px, 3vw, 40px);
   }
   .popups {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1804,34 +1698,33 @@ const principles = [
   }
 
   @media (max-width: 1100px) {
-    .popups {
+    .popups,
+    .kit {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   @media (max-width: 860px) {
     .sec-head,
-    .structure,
+    .sub-head,
     .race,
-    .stack-fig,
-    .cast-row,
-    .fill {
+    .cast-row {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .structure {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .race .board {
       width: min(100%, 400px);
-      margin: 0 auto;
     }
-    .cast-row > h3,
-    .cast-row > p,
-    .cast-row > ul {
-      grid-column: 1;
-      grid-row: auto !important;
+    .race-side {
+      max-width: none;
     }
-    .phones {
+    .phones,
+    .fill {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fill-text {
+      grid-column: 1 / -1;
+    }
+    .fill-phones {
+      grid-column: 1 / -1;
     }
     .principles li {
       grid-template-columns: 2.5rem minmax(0, 1fr);
@@ -1841,8 +1734,8 @@ const principles = [
     }
   }
   @media (max-width: 560px) {
-    .structure,
-    .popups {
+    .popups,
+    .kit {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .backs li {
