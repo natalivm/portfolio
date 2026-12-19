@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/motion.css';
 import { site } from '../data/site';
 import { projects } from '../data/projects';
 import Icon from '../components/Icon.astro';
@@ -102,6 +103,13 @@ const veiled = VEIL && theme === 'space';
     <QuickJump />
 
     <script>
+      // Sections below the window come up and fade in as they scroll into view (src/scripts/motion.ts)
+      import { rise } from '../scripts/motion';
+      rise();
+    </script>
+
+    <script>
+      import { roll } from '../scripts/motion';
       // The email address is never in the page's HTML. It is stored scrambled on <html> and put
       // together only when a person presses a button: "open" starts an email, "copy" copies it.
       const address = () => atob(document.documentElement.dataset.m || '').split('').reverse().join('');
@@ -117,11 +125,11 @@ const veiled = VEIL && theme === 'space';
         label.dataset.was = was;
         try {
           await navigator.clipboard.writeText(address());
-          label.textContent = 'Copied: ' + address();
+          roll(label, 'Copied: ' + address());
         } catch {
-          label.textContent = address(); // clipboard blocked: show it so it can be copied by hand
+          roll(label, address()); // clipboard blocked: show it so it can be copied by hand
         }
-        setTimeout(() => (label.textContent = was), 6000);
+        setTimeout(() => roll(label, was), 6000);
       });
     </script>
 

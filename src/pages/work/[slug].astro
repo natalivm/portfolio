@@ -193,11 +193,11 @@ const space = p.theme === 'space';
   )}
 
   <nav class="wrap pager" aria-label="More case studies">
-    <a class="pager-card" href={href(prev)} rel="prev">
+    <a class="pager-card" href={href(prev)} rel="prev" data-rise>
       <span class="pager-dir"><Icon name="arrow-left" size={16} /> Previous</span>
       <span class="pager-title">{prev.title}</span>
     </a>
-    <a class="pager-card next" href={href(next)} rel="next">
+    <a class="pager-card next" href={href(next)} rel="next" data-rise>
       <span class="pager-dir">Next <Icon name="arrow-right" size={16} /></span>
       <span class="pager-title">{next.title}</span>
     </a>
@@ -211,7 +211,7 @@ const space = p.theme === 'space';
       </a>
     </div>
     <ul class="rel-grid" role="list">
-      {rel.map((r) => <li><Tile project={r} /></li>)}
+      {rel.map((r) => <li data-rise><Tile project={r} /></li>)}
     </ul>
   </section>
 </Layout>

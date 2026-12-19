@@ -101,6 +101,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </Layout>
 
 <script>
+  import { roll as rollText } from '../../scripts/motion';
   type P = { t: string; c: string; y: number; d: string; s: string; cs: boolean; href: string; l: { label: string; href: string } | null };
   const data: Record<string, P> = JSON.parse(document.getElementById('work-data')!.textContent || '{}');
   const grid = document.querySelector<HTMLUListElement>('[data-grid]')!;
@@ -117,26 +118,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const state = { d: '', cs: false };
   let shown = items.length;
 
-  // ---- Count roll -------------------------------------------------------
-  let rollFrame = 0;
-  const roll = (to: number) => {
-    const from = Number(countEl.textContent) || 0;
-    cancelAnimationFrame(rollFrame);
-    if (reduce || from === to) {
-      countEl.textContent = String(to);
-      return;
-    }
-    const t0 = performance.now();
-    const dur = 420;
-    const step = (t: number) => {
-      const k = Math.min((t - t0) / dur, 1);
-      const e = 1 - Math.pow(1 - k, 4);
-      countEl.textContent = String(Math.round(from + (to - from) * e));
-      if (k < 1) rollFrame = requestAnimationFrame(step);
-    };
-    rollFrame = requestAnimationFrame(step);
-  };
-
+  // The count and its words roll up to the new ones when the filter changes (BestPlay's Roll, src/scripts/motion.ts)
   // ---- URL + memory ------------------------------------------------------
   const writeUrl = (slug?: string | null) => {
     const u = new URL(location.href);
@@ -174,9 +156,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     const name = chips.find((c) => c.dataset.d === state.d)?.dataset.name;
     const noun = state.cs ? (shown === 1 ? 'case study' : 'case studies') : shown === 1 ? 'project' : 'projects';
-    countLabel.textContent = noun;
-    countSuffix.textContent = name ? `in ${name}` : 'newest first';
-    roll(shown);
+    // on first load the words are set; after that they roll
+    const put = (el: HTMLElement, t: string) => (animate ? rollText(el, t) : (el.textContent = t));
+    put(countLabel, noun);
+    put(countSuffix, name ? `in ${name}` : 'newest first');
+    put(countEl, String(shown));
     announce.textContent = `${shown} ${noun}${name ? ` in ${name}` : ''} shown`;
     writeUrl(open ? current : null);
   };

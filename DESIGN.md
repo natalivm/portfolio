@@ -274,10 +274,11 @@ Project covers come from real project imagery supplied by the owner. The geometr
 The Do / Don't examples are small interfaces drawn in HTML from one kit (`src/styles/ux-kit.css`, classes `mk-*`, icons in `src/components/ux/MkIcon.astro`), one component per law in `src/components/ux/examples/<slug>.astro`. They are imagery, like project art inside a tile frame: they keep their own neutral product palette (black primary buttons, a blue that is not the site's ultramarine, soft status colours), never use the site's chrome tokens, and are hidden from screen readers because the caption under each frame describes them. Brands, people and prices in them are invented.
 
 ### Motion
-- **Easing:** one curve, exponential ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`).
-- **Durations:** 180ms for colour and small state changes, 360ms for tile lift and switch knob, 420ms for page-level view transitions and the count roll.
+- **Easing:** exponential ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) for every transition and entrance. Moments borrowed from the BestPlay app's motion kit add three of its curves: bouncy (`cubic-bezier(0.34, 1.56, 0.64, 1)`) for something new arriving, smooth (`cubic-bezier(0.4, 0, 0.2, 1)`) for something leaving, snappy (`cubic-bezier(0.2, 0.9, 0.3, 1)`) for the coin spin.
+- **Durations:** 180ms for colour and small state changes, 360ms for tile lift and switch knob, 420ms for page-level view transitions; the borrowed moments run 260 to 1100ms, once.
+- **The moments** (`src/styles/motion.css`, played by `src/scripts/motion.ts`): sections below the window rise 28px and fade in as they scroll into view, 80ms apart (never what is in view when the page opens, never on a page brought back with Back); the hero's quieter line does a letter wave once a visit; a counted result ("+15%") counts up and pops, a before → after result unrolls its after from behind the arrow; the email button shines once when the contact section arrives; the work page's count and its words roll up when the filter changes; the copy button's label rolls; the monogram turns like a tossed coin when pointed at.
 - **Spatial transitions:** a case-study tile's cover and the case-study hero share a view-transition name, so navigation morphs one into the other (cropping between 4:3 and 16:9, never stretching).
-- **Reduced motion:** view transitions turn off and all animation and transition durations collapse.
+- **Reduced motion:** view transitions turn off, all animation and transition durations collapse, and the script hides and moves nothing.
 
 ## Do's and Don'ts
 
@@ -290,7 +291,7 @@ The Do / Don't examples are small interfaces drawn in HTML from one kit (`src/st
 - **Do** keep counts visible and tabular wherever the set of projects is described.
 - **Do** make every control at least 44px tall and fully round.
 - **Do** answer hover on tiles and cards with lift (translate up, deeper shadow); small round controls invert to control ink.
-- **Do** animate with the single ease-out curve between 180ms and 420ms, using transform, opacity and clip, and honour reduced motion.
+- **Do** animate with ease-out between 180ms and 420ms for state changes, keep the borrowed BestPlay moments to one play each, use transform, translate, scale, opacity and clip only, and honour reduced motion.
 
 ### Don't:
 - **Don't** use ultramarine as a decorative fill, a resting link colour, or a primary-button colour.

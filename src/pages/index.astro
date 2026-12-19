@@ -43,24 +43,24 @@ const years = projects.map((p) => p.year);
     </div>
     <ul class="feat-grid" role="list">
       {featured.slice(0, 2).map((p) => (
-        <li class="big">
+        <li class="big" data-rise>
           <Tile project={p} eager size="large" />
         </li>
       ))}
       {showcase && (
-        <li class="proto">
+        <li class="proto" data-rise>
           <ProtoTile project={showcase} />
         </li>
       )}
       {featured.slice(2).map((p) => (
-        <li>
+        <li data-rise>
           <Tile project={p} />
         </li>
       ))}
-      <li>
+      <li data-rise>
         <LawsTile />
       </li>
-      <li class="all">
+      <li class="all" data-rise>
         <a class="bs-tile" href={`${base}/work/beat-saber/`} aria-label="Beat Saber: the case study" data-neon>
           <BeatSaberLogo class="bs-logo" />
           <span class="bs-go" aria-hidden="true"><Icon name="arrow-right" size={14} /></span>
@@ -70,20 +70,20 @@ const years = projects.map((p) => p.year);
   </section>
 
   <section class="about wrap" id="about" aria-labelledby="about-title">
-    <h2 id="about-title" class="h2">
+    <h2 id="about-title" class="h2" data-rise>
       About
       <span class="quiet">{site.name}.</span>
     </h2>
     <div class="bio">
-      {site.about.map((para) => <p>{para}</p>)}
+      {site.about.map((para) => <p data-rise>{para}</p>)}
     </div>
   </section>
 
   <section class="career wrap" aria-labelledby="career-title">
-    <h2 id="career-title" class="career-title">Where I’ve worked</h2>
+    <h2 id="career-title" class="career-title" data-rise>Where I’ve worked</h2>
     <ol class="jobs" role="list">
       {site.experience.map((job) => (
-        <li class="job">
+        <li class="job" data-rise>
           <p class="years">{job.years}</p>
           <div class="job-body">
             <div class="who">
@@ -97,9 +97,20 @@ const years = projects.map((p) => p.year);
             <p class="job-text">{job.text}</p>
             {job.results && (
               <ul class="results" role="list">
-                {job.results.map((r) => (
-                  <li><strong>{r.figure}</strong> {r.label}</li>
-                ))}
+                {job.results.map((r) => {
+                  // "+15%" counts up; "2–3 months → 2 weeks" unrolls its "after" from behind the arrow
+                  const [before, after] = r.figure.split(' → ');
+                  return (
+                    <li>
+                      {after ? (
+                        <strong>{before} → <span class="after" data-unroll>{after}</span></strong>
+                      ) : (
+                        <strong data-count-up>{r.figure}</strong>
+                      )}{' '}
+                      {r.label}
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {job.work && (
@@ -117,7 +128,7 @@ const years = projects.map((p) => p.year);
     </ol>
     <dl class="background">
       {site.background.map((b) => (
-        <div>
+        <div data-rise>
           <dt>{b.label}</dt>
           <dd>{b.text}</dd>
         </div>
@@ -126,12 +137,12 @@ const years = projects.map((p) => p.year);
   </section>
 
   <section class="contact wrap" aria-labelledby="contact-title">
-    <h2 id="contact-title" class="display">
+    <h2 id="contact-title" class="display" data-rise>
       Want to talk?
       <span class="quiet">Get in touch.</span>
     </h2>
-    <div class="contact-actions">
-      <button class="pill pill-dark" type="button" data-mail="open">
+    <div class="contact-actions" data-rise>
+      <button class="pill pill-dark" type="button" data-mail="open" data-shine>
         Email me
         <span class="arrow"><Icon name="arrow-right" size={14} /></span>
       </button>
@@ -505,6 +516,19 @@ const years = projects.map((p) => p.year);
     }
   }
 </style>
+
+<script>
+  // The hero's quieter line does BestPlay's Letter wave as the page opens: each letter hops once, in turn. Once a visit.
+  import { letterWave, reduced } from '../scripts/motion';
+  const quiet = document.querySelector<HTMLElement>('#hero-title .quiet');
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  try {
+    if (quiet && !reduced() && nav?.type !== 'back_forward' && !sessionStorage.getItem('hero-wave')) {
+      sessionStorage.setItem('hero-wave', '1');
+      letterWave(quiet);
+    }
+  } catch {}
+</script>
 
 <script>
   // The neon sign switches on the first time it comes into view, then stays on
