@@ -422,7 +422,7 @@ const principles = [
     type Spot = { x: number; y: number; s: number };
     type Racer = {
       id: string; el: HTMLElement; body: HTMLElement; medal: HTMLElement | null;
-      dock: Spot; at: Spot; wet?: Spot; pos: number; out: boolean; place: number; t: number;
+      dock: Spot; at: Spot; wet?: Spot; pos: number; out: boolean; place: number; t: number; wake?: number;
     };
     const pads: { x: number; y: number; w: number }[] = JSON.parse(race.dataset.pads!);
     const LAST = pads.length; // pos === LAST: on the island
@@ -454,6 +454,7 @@ const principles = [
     let finished = 0;
     let over = false;
     let tick = 0;
+    let round = 0; // goes up on every reset, so a swim from an earlier race stops
 
     // Where a racer stands, in % of the board. Racers sharing a pad stand side by side, newest on the right.
     const spot = (r: Racer): Spot => {
@@ -481,6 +482,7 @@ const principles = [
     const stop = (r: Racer) => {
       r.el.getAnimations().forEach((a) => a.cancel());
       r.body.getAnimations().forEach((a) => a.cancel());
+      clearInterval(r.wake);
     };
 
     // A ring spreading on the water, under the pads.
@@ -600,7 +602,7 @@ const principles = [
     // Slipping in: a short hop off the side of its pad (or the dock), a splash, and it sinks to its head.
     const fall = (r: Racer, delay = 0) => {
       const pd = r.pos >= 0 && r.pos < LAST ? pads[r.pos] : null;
-      const side = r.at.x > 52 ? -1 : 1;
+      const side = r.at.x > 50 ? 1 : -1; // off the outer side of its pad, toward the nearer bank
       r.wet = pd ? { x: clamp(pd.x + side * pd.w * 0.62, 7, 93), y: pd.y + 3, s: pd.w / 28 } : { x: 45, y: 93, s: 0.85 };
       r.out = true;
       return hop(r, r.wet, { delay, fall: true }).then((landed) => {
@@ -616,7 +618,35 @@ const principles = [
           { duration: 420, easing: 'cubic-bezier(.3,0,.5,1)' },
         );
         splash(r.wet!);
+        swim(r, side);
       });
+    };
+
+    // Out of the race: after a moment bobbing, it swims off the side of the screen, leaving rings behind.
+    const swim = (r: Racer, dir: number) => {
+      if (reduce) return;
+      const was = round;
+      setTimeout(() => {
+        if (round !== was || !r.out) return;
+        const b = board.getBoundingClientRect();
+        const e = r.el.getBoundingClientRect();
+        const from = { x: e.left + e.width / 2 - b.left, y: e.top + e.height * 0.88 - b.top };
+        const to = { x: dir < 0 ? -14 : 114, y: r.wet!.y + 1.5, s: r.wet!.s };
+        r.wet = to;
+        r.el.getAnimations().forEach((a) => a.cancel());
+        set(r, to);
+        const dx = from.x - (to.x / 100) * b.width;
+        const dy = from.y - (to.y / 100) * b.height;
+        const ms = clamp(Math.abs(dx / b.width) * 4200, 1400, 3600);
+        r.body.style.rotate = `${dir * 10}deg`; // leans into the stroke
+        r.el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.45,0,.85,.9)' });
+        r.wake = window.setInterval(() => {
+          const now = r.el.getBoundingClientRect();
+          const x = ((now.left + now.width / 2 - b.left) / b.width) * 100;
+          if (x < -4 || x > 104) return clearInterval(r.wake);
+          ring(x, ((now.top + now.height * 0.82 - b.top) / b.height) * 100, 12 * to.s);
+        }, 420);
+      }, 900);
     };
 
     const confetti = () => {
@@ -759,6 +789,7 @@ const principles = [
     };
 
     const reset = (animate: boolean) => {
+      round++;
       over = false;
       finished = 0;
       tick = 0;
@@ -766,6 +797,7 @@ const principles = [
       racers.forEach((r, i) => {
         stop(r);
         Object.assign(r, { pos: -1, out: false, place: 0, t: 0, wet: undefined });
+        r.body.style.rotate = '';
         r.el.classList.remove('out');
         r.el.classList.add('docked');
         if (r.medal) r.medal.hidden = true;
