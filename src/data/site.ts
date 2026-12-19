@@ -89,7 +89,8 @@ export const site = {
    *   node -e "console.log(Buffer.from([...'you@example.com'].reverse().join('')).toString('base64'))"
    */
   emailCode: 'bW9jLm9vaGF5QGFrbGF0YW5fYWtzdm9ydGVw',
-  available: true,
+  /** Shows the green availability badge on the home hero. Off: the owner asked for it to go. */
+  available: false,
   availability: 'Open to new roles',
   socials: [
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/natka/' },
