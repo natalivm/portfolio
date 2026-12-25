@@ -578,7 +578,7 @@
       const on = autoBtn.getAttribute('aria-pressed') !== 'true';
       autoBtn.setAttribute('aria-pressed', String(on));
       if (on) usedAuto = true; // once it has helped, the run is not saved
-      else if (!seen) usedAuto = false; // switched off before the first target: it never did
+      else if (!level?.begun) usedAuto = false; // switched off before the first target: it never did
       if (level) level.rules.auto = on;
       autoBtn.blur();
     });
