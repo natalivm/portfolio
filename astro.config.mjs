@@ -1,10 +1,10 @@
 import { defineConfig } from 'astro/config';
 
-// Netlify serves the site from the root of its own address: leave BASE_PATH unset.
-// Only a host that serves it from a subfolder needs BASE_PATH set to that folder (e.g. /portfolio).
+// GitHub Pages serves the site from https://<user>.github.io/portfolio: the deploy workflow sets
+// BASE_PATH=/portfolio. With a custom domain, leave BASE_PATH unset.
 export default defineConfig({
-  // The site's own address, for link previews. Netlify gives it to every build as URL.
-  site: process.env.SITE_URL || (process.env.NETLIFY && process.env.URL) || undefined,
+  // The site's own address, for link previews. The deploy workflow sets it.
+  site: process.env.SITE_URL || undefined,
   base: process.env.BASE_PATH || '/',
   trailingSlash: 'always',
 });
