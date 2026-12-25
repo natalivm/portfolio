@@ -2670,10 +2670,8 @@ const first = passes[0];
       ps.xp += xp;
       while (ps.max && ps.xp >= ps.max) { ps.xp -= ps.max; ps.level++; if (ps.level >= 12) { ps.level = 12; ps.xp = ps.max = 0; } }
       show(cur);
-      const chip = q('[data-pass-xp]');
-      const total = chip.textContent!;
-      chip.textContent = `+${num(xp)} XP`;
-      setTimeout(() => { chip.textContent = total; }, 1800);
+      q('[data-pass-xp]').textContent = `+${num(xp)} XP`;
+      setTimeout(() => show(cur), 1800); // whichever pass is open by then
     };
     const openList = (on: boolean) => {
       list.classList.toggle('open', on);

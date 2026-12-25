@@ -82,6 +82,7 @@ export class Level {
   private ribbons: { mesh: THREE.Mesh; head: THREE.Sprite; trail: THREE.Vector3[]; tip: THREE.Vector3; path: { t: number; x: number; y: number }[] }[] = [];
   private aim = [new THREE.Vector2(-0.3, 1.3), new THREE.Vector2(0.3, 1.3)];
   private touches = new Map<number, number>();
+  private moved = false; // a finger left while another stayed: the hands are about to change places
   private flick: ({ t: number; m: Live } | null)[] = [null, null];
   private pending: { cut: Cut; x: number; y: number; a: number; sx: number; sy: number }[] = [];
   private ripples = Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -9));
@@ -294,6 +295,14 @@ export class Level {
     return new THREE.Vector2(clamp(this.camera.position.x + v.x * k, -2.5, 2.5), clamp(this.camera.position.y + v.y * k, 0.05, 3));
   }
 
+  /** The hands were put somewhere else, not swept there: start their paths and tails afresh. */
+  private lift() {
+    this.ribbons.forEach((r, h) => {
+      r.path.length = 0;
+      r.trail.forEach((p) => p.set(this.aim[h].x, this.aim[h].y, 0));
+    });
+  }
+
   private listen() {
     const add = <K extends keyof WindowEventMap>(k: K, f: (e: WindowEventMap[K]) => void, o?: AddEventListenerOptions) => { addEventListener(k, f, o); this.off.push(() => removeEventListener(k, f, o)); };
     add('resize', () => this.size());
@@ -308,16 +317,18 @@ export class Level {
         const h = this.touches.get(e.pointerId);
         if (h !== undefined) this.aim[h].copy(p);
       }
+      if (this.moved) { this.moved = false; this.lift(); }
     };
     add('pointermove', move);
     add('pointerdown', (e) => {
       if (e.pointerType !== 'mouse' && !(e.target as HTMLElement).closest?.('button')) {
         const taken = [...this.touches.values()][0];
         this.touches.set(e.pointerId, taken === undefined ? (e.clientX > innerWidth / 2 ? 1 : 0) : 1 - taken);
+        this.moved = true;
         move(e);
       }
     });
-    for (const k of ['pointerup', 'pointercancel'] as const) add(k, (e) => { this.touches.delete(e.pointerId); });
+    for (const k of ['pointerup', 'pointercancel'] as const) add(k, (e) => { if (this.touches.delete(e.pointerId) && this.touches.size) this.moved = true; });
     const KEYS: Record<string, [0 | 1, number]> = { KeyW: [0, 90], KeyA: [0, 180], KeyS: [0, -90], KeyD: [0, 0], ArrowUp: [1, 90], ArrowLeft: [1, 180], ArrowDown: [1, -90], ArrowRight: [1, 0] };
     add('keydown', (e) => {
       const k = KEYS[e.code];
@@ -509,7 +520,8 @@ export class Level {
         if (age > 0.4) this.flick[h] = null;
       }
       r.tip.set(this.aim[h].x, this.aim[h].y, 0);
-      if (!this.over && t !== was) { r.path.push({ t, x: r.tip.x, y: r.tip.y }); if (r.path.length > 40) r.path.shift(); }
+      if (this.held) r.path.length = 0; // where the hand goes during a pause is not a sweep
+      else if (!this.over && t !== was) { r.path.push({ t, x: r.tip.x, y: r.tip.y }); if (r.path.length > 40) r.path.shift(); }
     });
     if (live) this.judge(t);
 
@@ -646,5 +658,9 @@ export class Level {
     this.scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mat = m.material as THREE.Material | undefined; mat?.dispose?.(); });
     this.composer.dispose();
     this.renderer.dispose();
+    // the next level draws on this same canvas and expects its upload settings untouched
+    const gl = this.renderer.getContext();
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   }
 }
