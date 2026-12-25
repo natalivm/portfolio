@@ -8,7 +8,9 @@
  * laser dot follows the pointer over it.
  *
  * Everything works: challenge timers count down, the pack pages turn, the multiplayer pack and
- * difficulty cycle, and Join looks for a lobby. Picking a pack swaps the panels for the song screen:
+ * difficulty cycle, and Join finds a lobby. Play opens the demo level (saber/Stage.astro), and what
+ * happens there comes back: XP moves the pass, challenges count up, a best score joins the table. The
+ * other buttons open rooms of their own (saber/Screens.astro). Picking a pack swaps the panels for the song screen:
  * the pack's numbered songs with a search and the setup buttons, the chosen song with its modes, difficulty,
  * modifiers and Play, and the high scores. Back (or Escape) returns to the packs. Under it runs the music pack
  * pass, a battle pass: a blue band with the level, the XP and a reward at each milestone. Its tab
@@ -20,6 +22,7 @@
  * the pack's colours.
  */
 import '@fontsource-variable/teko';
+import Screens from './saber/Screens.astro';
 import BorderBeam from './effects/BorderBeam.astro';
 
 interface Props {
@@ -149,8 +152,8 @@ const first = passes[0];
         <ul class="bsm-list" role="list">
           {challenges.map((c) => (
             <li>
-              <button type="button" class:list={['ch', c.card && 'stack']} data-ch style={`--p:${c.done / c.of}`} aria-label={`${c.t}, ${c.done} of ${c.of} done`}>
-                <span class="ch-t">{c.t} {c.note && <span class="ch-note">{c.note}</span>}</span>
+              <button type="button" class:list={['ch', c.card && 'stack']} data-ch={c.card ? 'arrows' : 'clear'} data-done={c.done} data-of={c.of} style={`--p:${c.done / c.of}`} aria-label={`${c.t}, ${c.done} of ${c.of} done`}>
+                <span class="ch-t">{c.t} {c.note && <span class="ch-note" data-ch-note>{c.note}</span>}</span>
                 <span class="ch-foot">
                   <span class="ch-time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 6v4.2l2.6 1.6" /></svg><span data-left={c.mins}></span></span>
                   <span class="ch-xp">{c.card && <span class="ch-plus">+<i class="ch-card" aria-hidden="true"></i></span>}{c.xp}</span>
@@ -240,26 +243,26 @@ const first = passes[0];
             <button type="button" class="join" data-join><span data-join-t>Join</span></button>
           </BorderBeam>
           <div class="pair">
-            <button type="button" class="blue" data-press>Create<br />Server</button>
-            <button type="button" class="blue" data-press>Join with<br />Code</button>
+            <button type="button" class="blue" data-press data-go="lobby">Create<br />Server</button>
+            <button type="button" class="blue" data-press data-go="code">Join with<br />Code</button>
           </div>
         </div>
       </section>
 
       <!-- the bar below -->
       <nav class="bar v-main" aria-label="Menu bar">
-        <button type="button" class="bar-btn" data-press>Party</button>
-        <button type="button" class="bar-btn" data-press>Campaign</button>
-        <button type="button" class="ico" data-press aria-label="Settings">
+        <button type="button" class="bar-btn" data-press data-go="party">Party</button>
+        <button type="button" class="bar-btn" data-press data-go="campaign">Campaign</button>
+        <button type="button" class="ico" data-press data-go="settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /><circle cx="12" cy="12" r="6.6" /></svg>
         </button>
-        <button type="button" class="ico" data-press aria-label="Help">
+        <button type="button" class="ico" data-press data-go="help" aria-label="Help">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8.4a3.6 3.6 0 1 1 5.2 3.2c-1.1.6-1.8 1.3-1.8 2.6v.6" /><circle cx="12" cy="18.6" r="0.6" /></svg>
         </button>
-        <button type="button" class="ico" data-press aria-label="Edit avatar">
+        <button type="button" class="ico" data-press data-go="avatar" aria-label="Edit avatar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7a1.5 1.5 0 0 1 1.5-1.5H11" /><path d="M17.2 3.8l3 3L12 15l-3.6.6.6-3.6z" /></svg>
         </button>
-        <button type="button" class="ico" data-press aria-label="Exit">
+        <button type="button" class="ico" data-press data-go="exit" aria-label="Exit">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14" /><path d="M4 12h10M10 8l4 4-4 4" /></svg>
         </button>
       </nav>
@@ -275,19 +278,19 @@ const first = passes[0];
             <input type="search" placeholder="Search" data-search aria-label="Search this pack’s songs" />
           </label>
         </div>
-        <p class="s-pack" data-s-pack></p>
+        <p class="s-pack"><span data-s-pack></span><span class="s-turn" data-s-turn hidden></span></p>
         <div class="s-body">
           <div class="s-tools" role="group" aria-label="Setup">
-            <button type="button" class="s-tool glass" data-press data-tip="Gameplay setup" aria-label="Gameplay setup">
+            <button type="button" class="s-tool glass" data-press data-go="settings" data-tab-to="0" data-tip="Gameplay setup" aria-label="Gameplay setup">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h10M18 17h2" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="16" cy="17" r="2" /></svg>
             </button>
-            <button type="button" class="s-tool glass" data-press data-tip="Colours" aria-label="Colours">
+            <button type="button" class="s-tool glass" data-press data-go="settings" data-tab-to="1" data-tip="Colours" aria-label="Colours">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16c1.300 0 2-.900 2-1.900 0-1.300-1-1.600-1-2.600 0-.800.700-1.500 1.600-1.500H17a3 3 0 0 0 3-3.200C19.700 6.900 16.200 4 12 4z" /><circle class="dot" cx="8.300" cy="11" r="1.100" /><circle class="dot" cx="10.500" cy="7.800" r="1.100" /><circle class="dot" cx="14.300" cy="7.800" r="1.100" /></svg>
             </button>
-            <button type="button" class="s-tool glass" data-press data-tip="Environment" aria-label="Environment">
+            <button type="button" class="s-tool glass" data-press data-go="settings" data-tab-to="2" data-tip="Environment" aria-label="Environment">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.500l5.500-8 3.500 5 2.500-3.500 6.500 6.500" /><circle cx="16.500" cy="6.500" r="1.800" /></svg>
             </button>
-            <button type="button" class="s-tool glass" data-press data-tip="Player settings" aria-label="Player settings">
+            <button type="button" class="s-tool glass" data-press data-go="settings" data-tab-to="3" data-tip="Player settings" aria-label="Player settings">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.300" /><path d="M4 19c0-3.300 2.700-5.500 6-5.500 1 0 1.900.200 2.700.500" /><circle cx="17" cy="17" r="2.200" /><path d="M17 13.300v1.200M17 19.500v1.200M13.300 17h1.200M19.500 17h1.200M14.400 14.400l.900.900M18.700 18.700l.900.900M14.400 19.600l.900-.900M18.700 15.300l.900-.900" /></svg>
             </button>
           </div>
@@ -312,7 +315,7 @@ const first = passes[0];
         </ul>
         <div class="d-modes" role="radiogroup" aria-label="Mode">
           {modes.map((m, i) => (
-            <button type="button" class="d-mode glass" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-mode data-tip={m.name} aria-label={m.name}>
+            <button type="button" class="d-mode glass" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-mode={m.name} data-tip={m.name} aria-label={m.name}>
               {m.text ? <span>{m.text}</span> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.icon} /></svg>}
             </button>
           ))}
@@ -324,15 +327,15 @@ const first = passes[0];
         </div>
         <div class="d-mods" role="group" aria-label="Modifiers">
           {mods.map((m) => (
-            <button type="button" class="d-mod glass" aria-pressed="false" data-mod={m.x} data-tip={`${m.name}${m.x ? ` ${m.x > 0 ? '+' : '−'}${Math.abs(m.x).toFixed(2)}` : ''}`} aria-label={m.name}>
+            <button type="button" class="d-mod glass" aria-pressed="false" data-mod={m.x} data-mod-name={m.name} data-tip={`${m.name}${m.x ? ` ${m.x > 0 ? '+' : '−'}${Math.abs(m.x).toFixed(2)}` : ''}`} aria-label={m.name}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={m.icon} /></svg>
             </button>
           ))}
           <p class="d-mult">Score <b data-mult>×1.00</b></p>
         </div>
         <div class="d-go">
-          <button type="button" class="d-practice glass" data-press>Practice</button>
-          <button type="button" class="join d-play" data-play><span data-play-t>Play</span></button>
+          <button type="button" class="d-practice glass" data-press data-practice>Practice</button>
+          <button type="button" class="join d-play" data-play>Play</button>
         </div>
       </section>
 
@@ -346,6 +349,8 @@ const first = passes[0];
         <ol class="hs" data-hs role="list"></ol>
         <p class="hs-you">Your best <b data-you></b><span>Max combo <b data-combo></b></span></p>
       </section>
+
+      <Screens library={library} albumsAt={albumSrc('')} />
 
       <!-- the music pack pass: a battle pass, with a reward at each milestone -->
       <section class="pass" data-pass data-passes={JSON.stringify(passes)} aria-label="Music pack pass">
@@ -1267,9 +1272,10 @@ const first = passes[0];
     outline-offset: calc(var(--u) * 4);
   }
 
-  /* ---------- the two screens: the packs, and a pack's songs. One leaves into the dark as the other arrives. ---------- */
-  .bsm[data-view='songs'] .v-main,
-  .bsm:not([data-view='songs']) .v-songs {
+  /* ---------- the screens: the packs, a pack's songs, and the rooms behind the other buttons. One leaves into the dark as the other arrives. ---------- */
+  .bsm[data-view]:not([data-view='main']) .v-main,
+  .bsm:not([data-view='songs']) .v-songs,
+  .bsm :global([data-screen]:not(.here)) {
     opacity: 0;
     translate: 0 0 calc(var(--u) * -240);
     visibility: hidden;
@@ -1792,6 +1798,14 @@ const first = passes[0];
   .hs-s {
     font-variant-numeric: tabular-nums;
   }
+  .s-turn {
+    margin-left: calc(var(--u) * 10);
+    padding: calc(var(--u) * 5) calc(var(--u) * 12) calc(var(--u) * 2);
+    border-radius: 99px;
+    background: #1467c4;
+    color: #fff;
+    text-transform: none;
+  }
   .hs-you {
     display: flex;
     justify-content: space-between;
@@ -2198,8 +2212,9 @@ const first = passes[0];
     .right {
       transform: none;
     }
-    .bsm[data-view='songs'] .v-main,
-    .bsm:not([data-view='songs']) .v-songs {
+    .bsm[data-view]:not([data-view='main']) .v-main,
+    .bsm:not([data-view='songs']) .v-songs,
+    .bsm :global([data-screen]:not(.here)) {
       display: none;
     }
     .v-songs.left { grid-area: m; }
@@ -2293,6 +2308,8 @@ const first = passes[0];
 </style>
 
 <script>
+  import { bestKey, party, store, type Done, type Play } from '../scripts/crosslight/store';
+
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   document.querySelectorAll<HTMLElement>('[data-bsm]').forEach((menu) => {
@@ -2378,20 +2395,23 @@ const first = passes[0];
       const notes = Math.round(song.notes * DIFF[diff]);
       const top = notes * 920; // every note cut cleanly at the full combo
       const r = rand(song.t + diff + scope);
-      const mine = top * (0.84 + r() * 0.06);
+      const best = store.best[bestKey(song.t, diff)]; // your own scores are the ones you set in the demo level
+      const mine = best?.s ?? 0;
       const rows = scope === 0
         ? NAMES.slice().sort(() => r() - 0.5).slice(0, 10).map((n, i) => ({ n, s: top * (0.992 - i * 0.006 - r() * 0.004), me: false }))
         : scope === 1
-          ? [...FRIENDS.map((n) => ({ n, s: top * (0.8 + r() * 0.14), me: false })), { n: 'You', s: mine, me: true }].sort((a, b) => b.s - a.s)
-          : [0, 1, 2].map((i) => ({ n: ['Today', 'Last week', 'First try'][i], s: mine * (1 - i * 0.07), me: i === 0 }));
+          ? [...FRIENDS.map((n) => ({ n, s: top * (0.8 + r() * 0.14), me: false })), ...(best ? [{ n: 'You', s: mine, me: true }] : [])].sort((a, b) => b.s - a.s)
+          : best ? [{ n: 'Your best', s: mine, me: true }] : [];
+      if (best && scope === 0 && mine > rows[9].s) { rows[9] = { n: 'You', s: mine, me: true }; rows.sort((a, b) => b.s - a.s); }
       hs.classList.add('swap');
       hs.innerHTML = rows.map((x, i) => `<li class="${x.me ? 'me' : ''}" style="--k:${i}"><span class="hs-n">#${i + 1}</span><span class="hs-name"></span><span class="hs-s">${num(x.s)}</span></li>`).join('');
       hs.querySelectorAll('.hs-name').forEach((el, i) => { el.textContent = rows[i].n; });
+      if (!rows.length) hs.innerHTML = '<p class="s-none">No score yet. Press Play to set one.</p>';
       scoped(hs);
       void hs.offsetWidth;
       hs.classList.remove('swap');
-      $('[data-you]').textContent = num(mine);
-      $('[data-combo]').textContent = num(notes * (0.55 + r() * 0.4));
+      $('[data-you]').textContent = best ? num(mine) : 'none yet';
+      $('[data-combo]').textContent = best ? num(best.c) : '0';
       $('[data-d-notes]').textContent = num(notes);
     };
     const pickSong = (sg: Song) => {
@@ -2435,11 +2455,36 @@ const first = passes[0];
       if (!shown.length) songList.innerHTML = '<p class="s-none">No songs match.</p>';
       scoped(songList);
     };
-    const setView = (v: 'main' | 'songs') => {
+    const rooms = [...menu.querySelectorAll<HTMLElement>('[data-screen]')];
+    let opener: HTMLElement | null = null; // what opened a room, to give the focus back to
+    const setView = (v: string, extra: Record<string, unknown> = {}) => {
+      const was = menu.dataset.view ?? 'main';
       menu.dataset.view = v;
       screens.main.forEach((el) => el.toggleAttribute('inert', v !== 'main'));
       screens.songs.forEach((el) => el.toggleAttribute('inert', v !== 'songs'));
+      rooms.forEach((el) => { const here = el.dataset.screen === v; el.classList.toggle('here', here); el.toggleAttribute('inert', !here); });
+      const turn = $('[data-s-turn]');
+      turn.hidden = !party.on;
+      turn.textContent = `${party.names[party.turn % party.names.length]}’s turn`;
+      // the room comes to the eye: if part of it is out of the window, the page moves to show it
+      const b = scene.getBoundingClientRect(), tall = v === 'main' ? 560 : 540;
+      const need = Math.min(innerHeight - 96, (b.width / 1364) * tall);
+      if (was !== v && innerWidth > 760 && (b.top < 80 || b.top + need > innerHeight)) scrollBy({ top: b.top - Math.max(96, (innerHeight - need) / 2), behavior: reduce ? 'auto' : 'smooth' });
+      menu.dispatchEvent(new CustomEvent('bsm:view', { detail: { view: v, was, ...extra } }));
     };
+    menu.addEventListener('bsm:go', (e) => {
+      const { view, ...extra } = (e as CustomEvent).detail;
+      setView(view, extra);
+      const room = rooms.find((x) => x.dataset.screen === view);
+      if (room) room.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+      else opener?.focus({ preventScroll: true });
+    });
+    const enter = (view: string, extra = {}) => menu.dispatchEvent(new CustomEvent('bsm:go', { detail: { view, ...extra } }));
+    menu.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      opener = b;
+      party.on = false;
+      enter(b.dataset.go!, { tab: b.dataset.tabTo, diff: Number(menu.querySelectorAll<HTMLElement>('[data-cycle]')[1].dataset.i) });
+    }));
     const openPack = (i: number, from: HTMLElement) => {
       pack = library[i];
       lastTile = from;
@@ -2486,6 +2531,7 @@ const first = passes[0];
     menu.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || list.classList.contains('open')) return;
       if (menu.dataset.view === 'songs') back();
+      else if (rooms.some((x) => x.dataset.screen === menu.dataset.view)) rooms.find((x) => x.dataset.screen === menu.dataset.view)!.querySelector<HTMLElement>('[data-se-back], [data-lb-leave], [data-home]')?.click();
       else if (mid.hasAttribute('data-all')) { showAll(false); lastTile?.focus({ preventScroll: true }); }
     });
     search.addEventListener('input', drawSongs);
@@ -2494,24 +2540,59 @@ const first = passes[0];
       const all = [...menu.querySelectorAll<HTMLElement>(sel)];
       all.forEach((b, i) => b.addEventListener('click', () => { all.forEach((x) => x.setAttribute('aria-checked', String(x === b))); on(i); }));
     };
-    radios('[data-mode]', () => {});
+    let mode = 'Standard', mult = 1;
+    radios('[data-mode]', (i) => { mode = menu.querySelectorAll<HTMLElement>('[data-mode]')[i].dataset.mode!; });
     radios('[data-diff]', (i) => { diff = i; drawScores(); });
     radios('[data-scope]', (i) => { scope = i; drawScores(); });
     const modBtns = [...menu.querySelectorAll<HTMLElement>('[data-mod]')];
     modBtns.forEach((b) => b.addEventListener('click', () => {
       b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
-      const x = modBtns.reduce((n, m) => n + (m.getAttribute('aria-pressed') === 'true' ? Number(m.dataset.mod) : 0), 1);
+      // two that cannot go together: No Fail and One Life
+      const clash = { 'No Fail': 'One Life', 'One Life': 'No Fail' }[b.dataset.modName!];
+      if (clash && b.getAttribute('aria-pressed') === 'true') modBtns.find((m) => m.dataset.modName === clash)!.setAttribute('aria-pressed', 'false');
+      const x = mult = modBtns.reduce((n, m) => n + (m.getAttribute('aria-pressed') === 'true' ? Number(m.dataset.mod) : 0), 1);
       $('[data-mult]').textContent = `×${x.toFixed(2)}`;
     }));
-    const playBtn = $('[data-play]'), playT = $('[data-play-t]');
-    let starting = false;
-    playBtn.addEventListener('click', () => {
-      if (starting) return;
-      starting = true;
-      playBtn.dataset.state = 'busy';
-      const steps = ['Get ready', '3', '2', '1', 'Go!'];
-      steps.forEach((txt, i) => setTimeout(() => { playT.textContent = txt; if (i === steps.length - 1) playBtn.dataset.state = 'found'; }, i * 650));
-      setTimeout(() => { playBtn.removeAttribute('data-state'); playT.textContent = 'Play'; starting = false; }, steps.length * 650 + 700);
+    // Play opens the demo level with everything chosen here; Practice is the same, slower and with nothing to lose
+    const begin = (practice: boolean) => {
+      if (!song || !pack) return;
+      const player = party.on ? party.names[party.turn % party.names.length] : undefined;
+      const detail: Play = {
+        title: song.t, img: pack.img, bpm: song.bpm, diff, mode, practice, mult,
+        mods: modBtns.filter((m) => m.getAttribute('aria-pressed') === 'true').map((m) => m.dataset.modName!),
+        top: Math.round(song.notes * DIFF[diff]) * 920,
+        from: player ? { kind: 'party', player, label: `${player}, you’re up` } : { kind: 'solo' },
+      };
+      document.dispatchEvent(new CustomEvent('xl:play', { detail }));
+    };
+    $('[data-play]').addEventListener('click', () => begin(false));
+    $('[data-practice]').addEventListener('click', () => begin(true));
+
+    // what a level earned: challenges count up and pay out, the pass moves along, the table is redrawn
+    let owed = 0;
+    document.addEventListener('xl:done', (e) => {
+      const d = (e as CustomEvent<Done>).detail;
+      if (d.cleared && !d.auto && d.play.from.kind !== 'help') {
+        owed += d.xp;
+        menu.querySelectorAll<HTMLElement>('[data-ch]').forEach((c) => {
+          let done = Number(c.dataset.done);
+          const of = Number(c.dataset.of);
+          if (done >= of || (c.dataset.ch === 'arrows' && d.play.mode !== 'No Arrows')) return;
+          c.dataset.done = String(++done);
+          c.style.setProperty('--p', String(done / of));
+          const note = c.querySelector('[data-ch-note]');
+          if (note) note.textContent = done < of ? `(${of - done} remaining)` : '(done)';
+          c.setAttribute('aria-label', `${c.querySelector('.ch-t')!.textContent!.trim()}, ${done} of ${of} done`);
+          if (done === of) owed += 1500;
+        });
+      }
+      drawScores();
+    });
+    document.addEventListener('xl:left', () => {
+      if (!owed) return;
+      const xp = owed;
+      owed = 0;
+      setTimeout(() => earn(xp), reduce ? 0 : 500);
     });
 
     // the multiplayer pickers cycle through their values
@@ -2542,7 +2623,7 @@ const first = passes[0];
         clearInterval(dotsT);
         join.dataset.state = 'found';
         jt.textContent = 'Lobby found';
-        setTimeout(() => { join.removeAttribute('data-state'); jt.textContent = 'Join'; busy = false; }, 1600);
+        setTimeout(() => { join.removeAttribute('data-state'); jt.textContent = 'Join'; busy = false; if ((menu.dataset.view ?? 'main') === 'main') { opener = join; party.on = false; enter('lobby', { diff: Number(menu.querySelectorAll<HTMLElement>('[data-cycle]')[1].dataset.i) }); } }, 900);
       }, 2200);
     });
 
@@ -2580,6 +2661,18 @@ const first = passes[0];
         it.setAttribute('aria-checked', String(k === i));
         it.querySelector('[data-pm-rw]')!.textContent = String(passes[k].claimed);
       });
+    };
+    // XP fills the level it is in and spills into the next; the last level is 12
+    const earn = (xp: number) => {
+      const ps = passes[cur];
+      if (!ps.max) return;
+      ps.xp += xp;
+      while (ps.max && ps.xp >= ps.max) { ps.xp -= ps.max; ps.level++; if (ps.level >= 12) { ps.level = 12; ps.xp = ps.max = 0; } }
+      show(cur);
+      const chip = q('[data-pass-xp]');
+      const total = chip.textContent!;
+      chip.textContent = `+${num(xp)} XP`;
+      setTimeout(() => { chip.textContent = total; }, 1800);
     };
     const openList = (on: boolean) => {
       list.classList.toggle('open', on);

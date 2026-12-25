@@ -12,6 +12,7 @@ import HomeRevampFilm from '../../components/cases/HomeRevampFilm.astro';
 import BeatSaberLogo from '../../components/BeatSaberLogo.astro';
 import SpaceField from '../../components/SpaceField.astro';
 import BeatSaberMenu from '../../components/BeatSaberMenu.astro';
+import Stage from '../../components/saber/Stage.astro';
 import QuestBar from '../../components/QuestBar.astro';
 import { caseStudies, related, slugify, type Project } from '../../data/projects';
 
@@ -57,6 +58,7 @@ const space = p.theme === 'space';
         <BeatSaberMenu />
         <QuestBar />
       </div>
+      <Stage />
       <canvas class="reveal-fx" aria-hidden="true"></canvas>
     </>
   )}
@@ -144,11 +146,38 @@ const space = p.theme === 'space';
       </p>
     </section>
     <section>
-      <h2>The menu above</h2>
+      <h2>The redesign above</h2>
       <p>
-        Beat Saber’s main menu and song screen, rebuilt to work here in the browser. Turn the pages of music
-        packs, open one to choose a song, its mode, difficulty and modifiers, and claim rewards on the music pack
-        pass underneath.
+        My redesign of Beat Saber’s interface, working here in the browser. Every button leads somewhere: turn
+        the pages of music packs, light up the campaign, join a lobby, pass the headset round at a party, or
+        change the colours and watch them change.
+      </p>
+    </section>
+    <section>
+      <h2>Press Play</h2>
+      <p>
+        A menu makes sense only next to the thing it opens, so Play opens a level. It is called Crosslight, and
+        it is original: its look, its targets and its music, which your browser composes on the spot. It stands
+        in for the licensed songs, so that the screens around a song can be tried for real.
+      </p>
+      <p>
+        No time to play? Press Autoplay in the corner and watch.
+      </p>
+    </section>
+    <section>
+      <h2>Reading it mid-swing</h2>
+      <p>
+        Targets come from the middle of the view, so the middle stays empty. The streak sits on the left and the
+        multiplier on the right. Energy is two blades of light along the bottom: they draw in as it runs out,
+        so you can feel it from the corner of your eye.
+      </p>
+    </section>
+    <section>
+      <h2>After the last note</h2>
+      <p>
+        The results answer three questions, in order. How did I do: one rank, lit like the sign. Why: each
+        hand’s swing, follow-through and aim, and the whole song as a row of cuts. What did it earn: XP that
+        moves the pass under the menu, and a step on the challenge beside it.
       </p>
     </section>
   </article>
