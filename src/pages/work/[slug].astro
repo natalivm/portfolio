@@ -12,6 +12,7 @@ import HomeRevampFilm from '../../components/cases/HomeRevampFilm.astro';
 import BeatSaberLogo from '../../components/BeatSaberLogo.astro';
 import SpaceField from '../../components/SpaceField.astro';
 import BeatSaberMenu from '../../components/BeatSaberMenu.astro';
+import Stage from '../../components/saber/Stage.astro';
 import QuestBar from '../../components/QuestBar.astro';
 import { caseStudies, related, slugify, type Project } from '../../data/projects';
 
@@ -57,6 +58,7 @@ const space = p.theme === 'space';
         <BeatSaberMenu />
         <QuestBar />
       </div>
+      <Stage />
       <canvas class="reveal-fx" aria-hidden="true"></canvas>
     </>
   )}
@@ -144,11 +146,65 @@ const space = p.theme === 'space';
       </p>
     </section>
     <section>
-      <h2>The menu above</h2>
+      <h2>The redesign above</h2>
       <p>
-        Beat Saber’s main menu and song screen, rebuilt to work here in the browser. Turn the pages of music
-        packs, open one to choose a song, its mode, difficulty and modifiers, and claim rewards on the music pack
-        pass underneath.
+        My redesign of Beat Saber’s interface, working here in the browser. Every button leads somewhere: turn
+        the pages of music packs, light up the campaign, join a lobby, pass the headset round at a party, or
+        change the colours and watch them change.
+      </p>
+    </section>
+    <section>
+      <h2>Music first</h2>
+      <p>
+        In 2021 the main menu opened on modes: Solo, Online, Campaign and Party. The music was behind the first
+        door. The redesign opens on the music itself, with what to do today on its left and who to play with on
+        its right.
+      </p>
+    </section>
+    <div class="bs-plans">
+      <figure>
+        <svg viewBox="0 0 480 230" role="img" aria-label="Plan of the 2021 menu: a row of four modes, a promoted pack among them, and small icons at the end">
+          {['Solo', 'Online', 'Campaign', 'Party'].map((t, n) => <g><rect x={[30, 178, 266, 354][n]} y="62" width="76" height="112" rx="6" /><text x={[68, 216, 304, 392][n]} y="124">{t}</text></g>)}
+          <rect class="dash" x="118" y="62" width="48" height="112" rx="6" /><text x="142" y="124">Pack</text>
+          {[72, 101, 130, 159].map((y) => <circle cx="448" cy={y} r="8" />)}
+        </svg>
+        <figcaption>Before, 2021: choose a mode, then find the music</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 480 230" role="img" aria-label="Plan of the redesign: challenges on the left, a wall of music packs in the middle, multiplayer on the right, other modes in a bar, and the pass below">
+          <rect x="20" y="24" width="104" height="118" rx="6" /><text x="72" y="87">Challenges</text>
+          {Array.from({ length: 12 }, (_, n) => <rect class="hot" x={142 + (n % 4) * 50} y={24 + Math.floor(n / 4) * 41} width="44" height="36" rx="5" />)}
+          <rect x="356" y="24" width="104" height="118" rx="6" /><text x="408" y="87">Multiplayer</text>
+          <rect x="142" y="156" width="92" height="22" rx="11" /><text x="188" y="171">Party</text>
+          <rect x="242" y="156" width="92" height="22" rx="11" /><text x="288" y="171">Campaign</text>
+          <rect x="20" y="192" width="440" height="22" rx="6" /><text x="240" y="207">Music pack pass</text>
+        </svg>
+        <figcaption>After: the music is the menu</figcaption>
+      </figure>
+    </div>
+    <section>
+      <h2>Press Play</h2>
+      <p>
+        A menu makes sense only next to the thing it opens, so Play opens a level. It is called Crosslight, and
+        it is original: its look, its targets and its music, which your browser composes on the spot. It stands
+        in for the licensed songs, so that the screens around a song can be tried for real.
+        No time to play? Press Autoplay in the corner and watch.
+      </p>
+    </section>
+    <section>
+      <h2>Reading it mid-swing</h2>
+      <p>
+        Targets come from the middle of the view, so the middle stays empty. The streak sits on the left and the
+        multiplier on the right. Energy is two blades of light along the bottom: they draw in as it runs out,
+        so you can feel it from the corner of your eye.
+      </p>
+    </section>
+    <section>
+      <h2>After the last note</h2>
+      <p>
+        The results answer three questions, in order. How did I do: one rank, lit like the sign. Why: each
+        hand’s swing, follow-through and aim, and the whole song as a row of cuts. What did it earn: XP that
+        moves the pass under the menu, and a step on the challenge beside it.
       </p>
     </section>
   </article>
@@ -411,6 +467,45 @@ const space = p.theme === 'space';
   .round:hover {
     background: var(--btn-bg);
     color: var(--btn-ink);
+  }
+
+  /* Beat Saber: the old menu and the new one, as plans */
+  .bs-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 24px;
+    margin-bottom: clamp(32px, 5vw, 64px);
+  }
+  .bs-plans figure {
+    margin: 0;
+  }
+  .bs-plans svg {
+    display: block;
+    width: 100%;
+    border-radius: 20px;
+    background: rgb(150 215 245 / 0.06);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .bs-plans :is(rect, circle) {
+    fill: rgb(170 230 255 / 0.09);
+    stroke: rgb(170 230 255 / 0.5);
+  }
+  .bs-plans .dash {
+    fill: none;
+    stroke-dasharray: 4 4;
+  }
+  .bs-plans .hot {
+    fill: #1b84f2;
+    stroke: #8fc6ff;
+  }
+  .bs-plans text {
+    fill: #eef9ff;
+    font: 500 14px var(--font-ui);
+    text-anchor: middle;
+  }
+  .bs-plans figcaption {
+    margin-top: 12px;
+    color: var(--ink-2);
   }
 
   /* Beat Saber: the logo hangs over the page, and switches on as it opens, BEAT then SABER */

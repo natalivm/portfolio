@@ -1,0 +1,666 @@
+---
+/**
+ * The rooms behind the menu's other buttons: Campaign, the multiplayer lobby and its code entry, Party,
+ * Settings, the avatar, Help and Exit. They hang in the same place as the pack wall, on the same three
+ * curved panels, so going in and out reads as one space: `data-screen` names each one, and the menu
+ * shows the one its `data-view` asks for.
+ *
+ * A room is opened with a `bsm:go` event on the menu, and hears `bsm:view` when it comes into view.
+ */
+import { AV, SCHEMES, WORLDS } from '../../scripts/crosslight/store';
+import { DIFFS } from '../../scripts/crosslight/song';
+
+interface Props { library: { name: string; img: string; songs: { t: string; bpm: number; notes: number }[] }[]; albumsAt: string }
+const { library, albumsAt } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// The campaign as a chart of stars: each mission opens the ones it is joined to. x and y are in a 860 by 440 field.
+const song = (pack: string, i: number) => { const p = library.find((x) => x.name === pack)!; return { img: p.img, title: p.songs[i].t, bpm: p.songs[i].bpm, notes: p.songs[i].notes }; };
+const M = (name: string, x: number, y: number, after: number[], diff: number, goal: { kind: string; n: number }, s: ReturnType<typeof song>, o: { mode?: string; mods?: string[] } = {}) => ({ name, x, y, after, diff, goal, song: s, mode: o.mode ?? 'Standard', mods: o.mods ?? [] });
+const missions = [
+  M('First light', 60, 330, [], 0, { kind: 'clear', n: 1 }, song('Daft Punk', 0)),
+  M('Keep it alive', 175, 235, [0], 1, { kind: 'combo', n: 20 }, song('Lady Gaga', 3)),
+  M('Steady hands', 205, 385, [0], 1, { kind: 'quality', n: 55 }, song('Imagine Dragons', 7)),
+  M('One hand only', 310, 130, [1], 1, { kind: 'combo', n: 25 }, song('Britney Spears', 7), { mode: 'One Saber' }),
+  M('Any way you like', 340, 285, [1, 2], 2, { kind: 'miss', n: 6 }, song('Skrillex', 0), { mode: 'No Arrows' }),
+  M('Round the bend', 460, 390, [4], 2, { kind: 'combo', n: 30 }, song('Rocket League', 0), { mode: '90°' }),
+  M('Quick step', 475, 175, [3, 4], 2, { kind: 'quality', n: 60 }, song('Monstercat', 0), { mods: ['Faster Song'] }),
+  M('By heart', 600, 285, [5, 6], 2, { kind: 'miss', n: 8 }, song('TinyTAN', 6), { mods: ['Disappearing Arrows'] }),
+  M('Ghost light', 625, 85, [6], 3, { kind: 'combo', n: 40 }, song('Linkin Park', 4), { mods: ['Ghost Notes'] }),
+  M('No second chance', 730, 370, [7], 2, { kind: 'clear', n: 1 }, song('Imagine Dragons', 6), { mods: ['One Life'] }),
+  M('All the way round', 775, 190, [7, 8], 3, { kind: 'miss', n: 10 }, song('Lady Gaga', 1), { mode: '360°' }),
+];
+const seats = 5;
+const votes = [song('Daft Punk', 6), song('Skrillex', 5), song('Lady Gaga', 5)];
+const tabs = ['Gameplay', 'Colours', 'Environment', 'Sound and comfort'];
+const dart = 'M0 -36L27 6 20 24 0 13 -20 24 -27 6z';
+---
+
+<!-- campaign: a chart of missions, and the chosen one -->
+<section class="scr" data-screen="campaign" aria-labelledby="cp-h" inert>
+  <div class="wide">
+    <header class="top">
+      <button type="button" class="back" data-home aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg></button>
+      <h3 id="cp-h">Campaign</h3>
+      <p class="sum"><b data-cp-n>0</b> of {missions.length} lit</p>
+    </header>
+    <div class="chart" data-missions={JSON.stringify(missions)}>
+      <svg viewBox="0 0 860 440" aria-hidden="true">
+        {missions.map((m, i) => m.after.map((a) => <line x1={missions[a].x} y1={missions[a].y} x2={m.x} y2={m.y} data-link={`${a}-${i}`} pathLength="1" />))}
+      </svg>
+      {missions.map((m, i) => (
+        <button type="button" class="star" data-star={i} style={`left:${(m.x / 860) * 100}%;top:${(m.y / 440) * 100}%`} aria-label={m.name}>
+          <i aria-hidden="true"></i><span>{m.name}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+  <aside class="side r panel" aria-live="polite">
+    <div class="cover"><img data-cp-img src={`${albumsAt}${missions[0].song.img}`} alt="" loading="lazy" /></div>
+    <h4 data-cp-name></h4>
+    <p class="goal" data-cp-goal></p>
+    <p class="fine" data-cp-info></p>
+    <button type="button" class="b pink" data-cp-go>Start mission</button>
+  </aside>
+</section>
+
+<!-- the lobby: five places in an arc, three songs to vote on -->
+<section class="scr" data-screen="lobby" aria-labelledby="lb-h" inert>
+  <div class="full">
+    <header class="top">
+      <button type="button" class="back" data-lb-leave aria-label="Leave the lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg></button>
+      <h3 id="lb-h">Lobby</h3>
+      <p class="sum">Code <b data-lb-code></b></p>
+    </header>
+    <ol class="seats">
+      {Array.from({ length: seats }, (_, i) => <li data-seat={i} style={`--i:${i - 2}`}><div class="av" data-av></div><p class="nm" data-nm></p><p class="st" data-st></p><i class="disc" aria-hidden="true"></i></li>)}
+    </ol>
+    <div class="vote">
+      <div class="cards" role="radiogroup" aria-label="Vote for a song" data-votes={JSON.stringify(votes)}>
+        {votes.map((v, i) => (
+          <button type="button" class="card" role="radio" aria-checked="false" data-vote={i}>
+            <img src={`${albumsAt}${v.img}`} alt="" loading="lazy" />
+            <span class="cn">{v.title}</span>
+            <span class="cv" data-cv aria-label="votes"></span>
+          </button>
+        ))}
+      </div>
+      <div class="rdy">
+        <p aria-live="polite" data-lb-msg>Vote for a song</p>
+        <button type="button" class="b pink" data-lb-ready disabled>Ready</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- join with a code -->
+<section class="scr" data-screen="code" aria-labelledby="cd-h" inert>
+  <div class="mid">
+    <header class="top">
+      <button type="button" class="back" data-home aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg></button>
+      <h3 id="cd-h">Join with code</h3><span></span>
+    </header>
+    <p class="cells" aria-live="polite" aria-label="Code" data-cells>{Array.from({ length: 5 }, () => <span></span>)}</p>
+    <div class="keys">
+      {[...'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'].map((k) => <button type="button" class="key" data-key={k}>{k}</button>)}
+    </div>
+    <div class="two"><button type="button" class="b" data-key-del>Delete</button><button type="button" class="b pink" data-key-go disabled>Join</button></div>
+  </div>
+</section>
+
+<!-- party: one headset, passed round -->
+<section class="scr" data-screen="party" aria-labelledby="pt-h" inert>
+  <div class="side l panel">
+    <header class="top">
+      <button type="button" class="back" data-home aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg></button>
+      <h3 id="pt-h">Party</h3><span></span>
+    </header>
+    <ul class="people" data-pt-people></ul>
+    <form class="add" data-pt-add><input type="text" maxlength="12" placeholder="Add a player" aria-label="Player’s name" autocomplete="off" /><button type="submit" class="b" aria-label="Add player">Add</button></form>
+  </div>
+  <div class="mid turn">
+    <p class="fine">Pass the headset to</p>
+    <p class="who" data-pt-who></p>
+    <button type="button" class="b pink" data-pt-go>Pick a song</button>
+    <p class="fine" data-pt-next></p>
+  </div>
+  <div class="side r panel">
+    <h4 class="cap">Tonight</h4>
+    <ol class="table" data-pt-table></ol>
+  </div>
+</section>
+
+<!-- settings -->
+<section class="scr" data-screen="settings" aria-labelledby="se-h" inert>
+  <div class="side l">
+    <header class="top">
+      <button type="button" class="back" data-se-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg></button>
+      <h3 id="se-h">Settings</h3><span></span>
+    </header>
+    <div class="tabs" role="tablist" aria-label="Settings" aria-orientation="vertical">
+      {tabs.map((t, i) => <button type="button" role="tab" class="tab" data-tab={i} aria-selected={i === 0 ? 'true' : 'false'} aria-controls={`se-p${i}`} id={`se-t${i}`}>{t}</button>)}
+    </div>
+  </div>
+  <div class="mid">
+    <div class="pane" role="tabpanel" id="se-p0" aria-labelledby="se-t0" data-pane="0">
+      <label class="row range"><span>Target speed<small data-out="speed"></small></span><input type="range" min="10" max="24" step="1" data-set="speed" /></label>
+      <label class="row"><span>Autoplay<small>Watch a level instead of playing it</small></span><input type="checkbox" class="sw" data-set="auto" /></label>
+      <label class="row"><span>Full shatter<small>Turn off for a clearer view</small></span><input type="checkbox" class="sw" data-set="sparks" /></label>
+    </div>
+    <div class="pane" role="tabpanel" id="se-p1" aria-labelledby="se-t1" data-pane="1" hidden>
+      <div class="opts" role="radiogroup" aria-label="Colours">
+        {SCHEMES.map((s, i) => <button type="button" class="opt" role="radio" data-scheme={i} style={`--l:${s.left};--r:${s.right}`}><svg viewBox="-70 -40 140 80" aria-hidden="true"><path d={dart} transform="translate(-34 0)" fill="var(--l)" /><path d={dart} transform="translate(34 0) rotate(180)" fill="var(--r)" /></svg><span>{s.name}<small>{s.note}</small></span></button>)}
+      </div>
+    </div>
+    <div class="pane" role="tabpanel" id="se-p2" aria-labelledby="se-t2" data-pane="2" hidden>
+      <div class="opts" role="radiogroup" aria-label="Environment">
+        {WORLDS.map((w, i) => <button type="button" class="opt" role="radio" data-world={i}><svg viewBox="-70 -40 140 80" aria-hidden="true" class="wi">{[1, 0.62, 0.36, 0.2].map((k) => i === 0 ? <path d={`M${-56 * k} 32A${56 * k} ${60 * k} 0 0 1 ${56 * k} 32`} /> : i === 1 ? <path d={[1, 1.5].map((j) => `M${-44 * k * j} 32V${32 - 52 * k / j}M${44 * k * j} 32V${32 - 38 * k * j}`).join('')} /> : <path d={`M${-50 * k} 32Q${-54 * k} ${32 - 34 * k} 0 ${32 - 68 * k}Q${54 * k} ${32 - 34 * k} ${50 * k} 32`} />)}</svg><span>{w.name}<small>{w.note}</small></span></button>)}
+      </div>
+    </div>
+    <div class="pane" role="tabpanel" id="se-p3" aria-labelledby="se-t3" data-pane="3" hidden>
+      <label class="row range"><span>Music<small data-out="music"></small></span><input type="range" min="0" max="1" step="0.05" data-set="music" /></label>
+      <label class="row range"><span>Cuts<small data-out="fx"></small></span><input type="range" min="0" max="1" step="0.05" data-set="fx" /></label>
+      <label class="row"><span>Calm lights<small>No pulsing light and a still camera</small></span><input type="checkbox" class="sw" data-set="calm" /></label>
+    </div>
+  </div>
+  <div class="side r">
+    <div class="look" data-look aria-hidden="true">
+      <svg viewBox="0 0 306 380">
+        <defs><linearGradient id="lk-a" x1="0" x2="1"><stop offset="0.2" stop-color="var(--l)" /><stop offset="0.8" stop-color="var(--r)" /></linearGradient><linearGradient id="lk-b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.75" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></linearGradient><mask id="lk-m"><rect width="306" height="210" fill="url(#lk-b)" /></mask></defs>
+        <rect class="sky" width="306" height="190" fill="url(#lk-a)" mask="url(#lk-m)" opacity="0.55" />
+        <path d="M0 200H306" stroke="url(#lk-a)" stroke-width="1.500" />
+        {[1, 0.6, 0.36, 0.22, 0.13].map((k) => <g class="wo" stroke="url(#lk-a)" fill="none" stroke-width={2.4 * k + 0.4}>
+          <path data-w="0" d={`M${153 - 140 * k} ${200 + 120 * k}V${200 - 10 * k}A${140 * k} ${150 * k} 0 0 1 ${153 + 140 * k} ${200 - 10 * k}V${200 + 120 * k}`} />
+          <path data-w="1" d={[0.72, 0.9, 1.05].map((j, n) => `M${153 - 140 * k * j} ${200 + 120 * k}v${-(110 + 60 * n) * k}M${153 + 140 * k * j} ${200 + 120 * k}v${-(190 - 45 * n) * k}`).join('')} />
+          <path data-w="2" d={`M${153 - 130 * k} ${200 + 120 * k}Q${153 - 150 * k} ${200 - 60 * k} 153 ${200 - 190 * k}Q${153 + 150 * k} ${200 - 60 * k} ${153 + 130 * k} ${200 + 120 * k}`} />
+        </g>)}
+        <path d="M153 200L70 380M153 200L236 380" stroke="url(#lk-a)" stroke-width="2" />
+        <g class="fly" style="--d:0s"><path d={dart} fill="var(--l)" transform="translate(-34 20)" /></g>
+        <g class="fly" style="--d:-0.5s"><path d={dart} fill="var(--r)" transform="translate(36 34) rotate(180)" /></g>
+        <g class="fly" style="--d:-1s"><path d={dart} fill="var(--l)" transform="translate(-30 44) rotate(135)" /></g>
+        <g class="fly" style="--d:-1.500s"><path d={dart} fill="var(--r)" transform="translate(34 12) rotate(-45)" /></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- the avatar -->
+<section class="scr" data-screen="avatar" aria-labelledby="av-h" inert>
+  <div class="side l">
+    <header class="top">
+      <button type="button" class="back" data-home aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg></button>
+      <h3 id="av-h">Avatar</h3><span></span>
+    </header>
+    {([['shape', 'Helmet', AV.shapes], ['visor', 'Visor', AV.visors]] as const).map(([k, l, names]) => (
+      <div class="pickrow"><p class="fine">{l}</p><div class="chips" role="radiogroup" aria-label={l}>{names.map((n, i) => <button type="button" class="chip" role="radio" data-av-k={k} data-av-v={i} aria-label={n}></button>)}</div></div>
+    ))}
+  </div>
+  <div class="mid"><div class="bust" data-bust></div></div>
+  <div class="side r">
+    <div class="pickrow"><p class="fine">Light</p><div class="chips six" role="radiogroup" aria-label="Light">{AV.colours.map((c, i) => <button type="button" class="chip dot" role="radio" data-av-k="colour" data-av-v={i} style={`--c:${c}`} aria-label={`Light ${i + 1}`}></button>)}</div></div>
+    <button type="button" class="b" data-av-rand>Surprise me</button>
+    <button type="button" class="b pink" data-home>Done</button>
+  </div>
+</section>
+
+<!-- how to play -->
+<section class="scr" data-screen="help" aria-labelledby="hp-h" inert>
+  <div class="full">
+    <header class="top">
+      <button type="button" class="back" data-home aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg></button>
+      <h3 id="hp-h">How to play the demo</h3><span></span>
+    </header>
+    <ul class="how">
+      <li><svg viewBox="-80 -70 160 140" aria-hidden="true"><path d={dart} fill="#ff3a4c" transform="scale(1.300)" /><path class="sweep" d="M0 62V-62" /></svg><h4>Sweep the way it points</h4><p>Go through the dart from tail to tip. Start further back for more points.</p></li>
+      <li><svg viewBox="-80 -70 160 140" aria-hidden="true"><path d={dart} fill="#2f9dff" transform="scale(1.050)" /><circle class="close" r="44" /></svg><h4>Wait for the ring</h4><p>The ring closes on the beat. That is the moment to sweep.</p></li>
+      <li><svg viewBox="-80 -70 160 140" aria-hidden="true"><path class="knot" d="M0 -30L26 -15V15L0 30-26 15V-15zM-26 -15L26 15M26 -15L-26 15M0 -30V30" /></svg><h4>Leave the knots alone</h4><p>Dark knots and glass walls cost energy. So does a miss.</p></li>
+    </ul>
+    <div class="keysline">
+      <p><b>Mouse</b> one pointer carries both lights</p>
+      <p><b>Touch</b> one finger, or one for each hand</p>
+      <p><b>Keyboard</b> W A S D for left, arrows for right</p>
+    </div>
+    <div class="two narrow"><button type="button" class="b" data-home>Not now</button><button type="button" class="b pink" data-hp-go>Try it slowly</button></div>
+  </div>
+</section>
+
+<!-- the way out -->
+<section class="scr" data-screen="exit" aria-labelledby="ex-h" inert>
+  <div class="mid leave">
+    <h3 id="ex-h">Take the headset off?</h3>
+    <p class="fine">There is more of my work outside.</p>
+    <div class="two"><button type="button" class="b" data-home>Stay</button><a class="b pink" href={`${base}/work/`}>See other work</a></div>
+  </div>
+</section>
+
+<style>
+  .scr {
+    --soft: rgb(214 236 246 / 0.78);
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 306fr) minmax(0, 564fr) minmax(0, 306fr);
+    column-gap: calc(var(--u) * 72);
+    align-content: start;
+    height: calc(var(--u) * 512);
+    transform-style: preserve-3d;
+    transition: translate 1s var(--ease), opacity 700ms ease;
+  }
+  /* which one shows is the menu's business: see `data-view` there */
+  .scr :is(button, input, a, label, .table, .people) { pointer-events: auto; }
+  .scr button *, .scr a * { pointer-events: none; }
+  .scr :is(p, ul, ol, h3, h4) { margin: 0; padding: 0; list-style: none; font-family: inherit; }
+  .scr button, .scr input { font: inherit; color: inherit; border: 0; }
+  .scr button { cursor: pointer; }
+  .scr [hidden] { display: none !important; }
+  .scr :is(button, input, a):focus-visible { outline: calc(var(--u) * 2) solid var(--cyan); outline-offset: calc(var(--u) * 4); }
+  .full { grid-column: 1 / -1; }
+  .wide { grid-column: 1 / 3; transform-origin: right center; }
+  .side { display: flex; flex-direction: column; gap: calc(var(--u) * 16); min-width: 0; }
+  .side.l { transform: rotateY(16deg); transform-origin: right center; }
+  .side.r { grid-column: 3; transform: rotateY(-16deg); transform-origin: left center; }
+  .scr .mid { grid-column: 2; }
+  .panel { min-height: calc(var(--u) * 460); padding: calc(var(--u) * 18); border-radius: calc(var(--u) * 16); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgb(255 255 255 / 0.16); }
+  .panel .b { margin-top: auto; }
+
+  .top { display: grid; grid-template-columns: calc(var(--u) * 48) 1fr calc(var(--u) * 48); align-items: center; gap: calc(var(--u) * 10); min-height: calc(var(--u) * 48); margin-bottom: calc(var(--u) * 14); }
+  .wide .top, .full .top { grid-template-columns: calc(var(--u) * 160) 1fr calc(var(--u) * 160); }
+  .top h3 { font-size: calc(var(--u) * 38); font-weight: 500; line-height: 1; letter-spacing: 0.01em; text-align: center; }
+  .sum { color: var(--soft); font-size: calc(var(--u) * 24); text-align: right; white-space: nowrap; }
+  .sum b { color: var(--ink); font-weight: 600; }
+  .back { display: grid; place-items: center; width: calc(var(--u) * 48); height: calc(var(--u) * 48); padding: 0; border-radius: 50%; background: var(--glass-h); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 200ms ease; }
+  .back:hover { background: rgb(170 232 255 / 0.3); }
+  .back svg { width: 54%; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
+  .fine { color: var(--soft); font-size: calc(var(--u) * 22); line-height: 1.12; }
+  .b { display: grid; place-items: center; min-height: calc(var(--u) * 64); padding: calc(var(--u) * 6) calc(var(--u) * 20) 0; border-radius: calc(var(--u) * 12); background: rgb(160 225 255 / 0.12); box-shadow: inset 0 0 0 1px var(--line); color: inherit; font-size: calc(var(--u) * 27) !important; font-weight: 500 !important; line-height: 1; text-align: center; text-decoration: none; text-transform: uppercase; transition: translate 260ms var(--ease), background-color 220ms ease, box-shadow 280ms ease, opacity 220ms ease; }
+  .b:hover { background: rgb(170 232 255 / 0.24); translate: 0 calc(var(--u) * -3); }
+  .b.pink { background: linear-gradient(200deg, #e8327c, #d3145f 62%); box-shadow: 0 0 calc(var(--u) * 26) rgb(255 45 125 / 0.32); font-weight: 600 !important; }
+  .b.pink:hover { box-shadow: 0 0 calc(var(--u) * 48) rgb(255 45 125 / 0.75); }
+  .b:disabled { opacity: 0.42; pointer-events: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 14); }
+  .two.narrow { width: calc(var(--u) * 564); margin: calc(var(--u) * 20) auto 0; }
+
+  /* campaign */
+  .chart { position: relative; aspect-ratio: 860 / 440; margin-top: calc(var(--u) * 4); }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .chart line { stroke: rgb(170 230 255 / 0.22); stroke-width: 1.500; }
+  .chart line:global(.lit) { stroke: var(--cyan); stroke-width: 2.500; filter: drop-shadow(0 0 5px rgb(90 205 255 / 0.9)); }
+  .star { position: absolute; display: grid; justify-items: center; width: calc(var(--u) * 150); padding: 0; margin: calc(var(--u) * -24) 0 0 calc(var(--u) * -75); background: none; }
+  .star i { display: grid; place-items: center; width: calc(var(--u) * 48); height: calc(var(--u) * 48); }
+  .star i::before { content: ''; width: 46%; height: 46%; border-radius: 28%; rotate: 45deg; background: #0d2233; box-shadow: 0 0 0 calc(var(--u) * 2) rgb(170 230 255 / 0.35); transition: scale 260ms cubic-bezier(0.3, 1.5, 0.5, 1), background-color 260ms ease, box-shadow 260ms ease; }
+  .star span { margin-top: calc(var(--u) * -3); color: var(--soft); font-size: calc(var(--u) * 21); line-height: 1; white-space: nowrap; text-shadow: 0 0 calc(var(--u) * 5) #071420, 0 0 calc(var(--u) * 5) #071420, 0 0 calc(var(--u) * 9) #071420; transition: color 200ms ease; }
+  .star[data-s='open'] i::before { background: #fff; box-shadow: 0 0 calc(var(--u) * 16) calc(var(--u) * 3) #fff; animation: twinkle 1.6s ease-in-out infinite alternate; }
+  @keyframes twinkle { from { box-shadow: 0 0 calc(var(--u) * 6) 0 #fff; } }
+  .star[data-s='done'] i::before { background: var(--cyan); box-shadow: 0 0 calc(var(--u) * 14) calc(var(--u) * 2) rgb(90 205 255 / 0.9); }
+  .star:hover i::before, .star[aria-pressed='true'] i::before { scale: 1.45; }
+  .star[aria-pressed='true'] span, .star:hover span { color: #fff; }
+  .star[aria-pressed='true'] span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .cover { overflow: hidden; height: calc(var(--u) * 150); border-radius: calc(var(--u) * 11); }
+  .cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .panel h4 { font-size: calc(var(--u) * 36); font-weight: 600; line-height: 1; letter-spacing: 0; }
+  .goal { font-size: calc(var(--u) * 27); line-height: 1.05; }
+
+  /* lobby */
+  .seats { display: grid; grid-template-columns: repeat(5, 1fr); perspective: calc(var(--u) * 1200); }
+  .seats li { position: relative; display: grid; justify-items: center; text-align: center; transform: translateY(calc(var(--u) * (22 - 6 * var(--i) * var(--i)))) rotateY(calc(var(--i) * -9deg)); }
+  .av { width: calc(var(--u) * 132); height: calc(var(--u) * 132); animation: bob 3.2s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+  .av :global(svg) { display: block; width: 100%; }
+  @keyframes bob { to { translate: 0 calc(var(--u) * -8); } }
+  .disc { order: 1; width: calc(var(--u) * 170); height: calc(var(--u) * 26); border-radius: 50%; background: radial-gradient(closest-side, rgb(90 205 255 / 0.55), transparent); translate: 0 calc(var(--u) * -10); transition: background 300ms ease; }
+  .seats li:global(.ready) .disc { background: radial-gradient(closest-side, rgb(80 240 170 / 0.9), transparent); }
+  .seats li:global(.empty) .av { opacity: 0.18; animation: none; }
+  .nm { order: 2; font-size: calc(var(--u) * 27); font-weight: 500; line-height: 1; }
+  .st { order: 3; color: var(--soft); font-size: calc(var(--u) * 21); line-height: 1.1; }
+  .vote { display: grid; grid-template-columns: 1fr calc(var(--u) * 280); gap: calc(var(--u) * 40); align-items: end; margin-top: calc(var(--u) * 52); }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 16); }
+  .card { display: grid; grid-template-columns: calc(var(--u) * 104) 1fr; grid-template-rows: 1fr auto; column-gap: calc(var(--u) * 16); align-items: center; padding: calc(var(--u) * 12); border-radius: calc(var(--u) * 15); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); text-align: left; transition: background-color 220ms ease, box-shadow 220ms ease; }
+  .card img { grid-row: 1 / 3; width: 100%; aspect-ratio: 1; border-radius: calc(var(--u) * 9); object-fit: cover; }
+  .cn { font-size: calc(var(--u) * 26); font-weight: 500; line-height: 1; }
+  .cv { display: flex; gap: calc(var(--u) * 2); height: calc(var(--u) * 34); }
+  .cv :global(svg) { width: calc(var(--u) * 34); animation: land 380ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+  @keyframes land { from { scale: 0; } }
+  .card:hover { background: var(--glass-h); }
+  .card[aria-checked='true'] { background: rgb(27 132 242 / 0.4); box-shadow: inset 0 0 0 calc(var(--u) * 2) #6db8ff; }
+  .rdy { display: grid; gap: calc(var(--u) * 12); text-align: center; }
+  .rdy p { font-size: calc(var(--u) * 26); line-height: 1.05; }
+
+  /* the code */
+  .cells { display: flex; justify-content: center; gap: calc(var(--u) * 12); margin-bottom: calc(var(--u) * 20) !important; }
+  .cells span { display: grid; place-items: center; width: calc(var(--u) * 74); height: calc(var(--u) * 88); padding-top: calc(var(--u) * 9); border-radius: calc(var(--u) * 12); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line-h); font-size: calc(var(--u) * 60); font-weight: 600; line-height: 1; }
+  .keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: calc(var(--u) * 8); margin-bottom: calc(var(--u) * 16); }
+  .key { height: calc(var(--u) * 54); padding: calc(var(--u) * 5) 0 0; border-radius: calc(var(--u) * 10); background: var(--glass-h); font-size: calc(var(--u) * 28) !important; line-height: 1; }
+  .key:hover { background: rgb(170 232 255 / 0.34); }
+  .key:active { scale: 0.94; }
+
+  /* party */
+  .people { display: grid; gap: calc(var(--u) * 8); }
+  .people :global(li) { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--u) * 9) calc(var(--u) * 8) calc(var(--u) * 6) calc(var(--u) * 16); border-radius: calc(var(--u) * 10); background: rgb(160 225 255 / 0.08); font-size: calc(var(--u) * 27); line-height: 1; }
+  .people :global(li.now) { background: rgb(27 132 242 / 0.45); }
+  .people :global(button) { width: calc(var(--u) * 36); height: calc(var(--u) * 36); padding: 0; border-radius: 50%; background: none; font: inherit; color: var(--soft); border: 0; cursor: pointer; pointer-events: auto; }
+  .add { display: grid; grid-template-columns: 1fr auto; gap: calc(var(--u) * 8); margin-top: auto; }
+  .add input { min-width: 0; height: calc(var(--u) * 58); padding: calc(var(--u) * 5) calc(var(--u) * 16) 0; border-radius: calc(var(--u) * 11); background: rgb(4 14 26 / 0.6); box-shadow: inset 0 0 0 1px var(--line); font-size: calc(var(--u) * 25); }
+  .add input::placeholder { color: var(--soft); }
+  .add .b { min-height: 0; margin: 0; }
+  .turn { display: grid; align-content: center; justify-items: center; gap: calc(var(--u) * 18); height: calc(var(--u) * 460); text-align: center; }
+  .who { max-width: 100%; overflow: hidden; font-size: calc(var(--u) * 132); font-weight: 600; line-height: 0.9; text-overflow: ellipsis; white-space: nowrap; padding: calc(var(--u) * 12) calc(var(--u) * 8) 0 !important; }
+  .turn .b { min-width: calc(var(--u) * 280); }
+  .cap { text-align: center; }
+  .table { display: grid; gap: calc(var(--u) * 4); overflow-y: auto; }
+  .table :global(li) { display: grid; grid-template-columns: calc(var(--u) * 26) 1fr auto; gap: calc(var(--u) * 6); padding: calc(var(--u) * 7) calc(var(--u) * 6); border-bottom: 1px solid var(--line); font-size: calc(var(--u) * 25); line-height: 1; }
+  .table :global(small) { display: block; margin-top: calc(var(--u) * 3); color: var(--soft); font-size: calc(var(--u) * 19); }
+  .table :global(.none) { display: block; border: 0; color: var(--soft); text-align: center; line-height: 1.15; }
+
+  /* settings */
+  .tabs { display: grid; gap: calc(var(--u) * 8); }
+  .tab { padding: calc(var(--u) * 19) calc(var(--u) * 20) calc(var(--u) * 14); border-radius: calc(var(--u) * 12); background: transparent; color: var(--soft) !important; font-size: calc(var(--u) * 28) !important; line-height: 1; text-align: left; transition: background-color 200ms ease; }
+  .tab:hover { background: var(--glass-h); }
+  .tab[aria-selected='true'] { background: #1467c4; color: #fff !important; }
+  .pane { display: grid; gap: calc(var(--u) * 14); margin-top: calc(var(--u) * 62); }
+  .row, .opt { display: flex; align-items: center; gap: calc(var(--u) * 20); min-height: calc(var(--u) * 92); padding: calc(var(--u) * 12) calc(var(--u) * 24); border-radius: calc(var(--u) * 14); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+  .row span, .opt span { flex: 1; font-size: calc(var(--u) * 29); line-height: 1; text-align: left; }
+  .row small, .opt small { display: block; margin-top: calc(var(--u) * 5); color: var(--soft); font-size: calc(var(--u) * 21); }
+  .row:hover, .opt:hover { background: var(--glass-h); }
+  .opts { display: grid; gap: calc(var(--u) * 10); }
+  .opt { width: 100%; min-height: calc(var(--u) * 88); padding-block: calc(var(--u) * 8); }
+  .opt svg { width: calc(var(--u) * 116); }
+  .opt[aria-checked='true'] { background: rgb(27 132 242 / 0.36); box-shadow: inset 0 0 0 calc(var(--u) * 2) #6db8ff; }
+  .wi { fill: none; stroke: var(--cyan); stroke-width: 2; }
+  .sw { appearance: none; position: relative; flex: none; width: calc(var(--u) * 76); height: calc(var(--u) * 42); margin: 0; border-radius: 99px; background: rgb(255 255 255 / 0.2); cursor: pointer; transition: background-color 220ms ease; }
+  .sw::before { content: ''; position: absolute; top: calc(var(--u) * 5); left: calc(var(--u) * 5); width: calc(var(--u) * 32); height: calc(var(--u) * 32); border-radius: 50%; background: #fff; transition: translate 260ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .sw:checked { background: #1b84f2; }
+  .sw:checked::before { translate: calc(var(--u) * 34) 0; }
+  .range input { flex: 0 0 46%; height: calc(var(--u) * 30); margin: 0; accent-color: #6cd0ff; cursor: pointer; }
+  .look { overflow: hidden; border-radius: calc(var(--u) * 16); background: #050b16; box-shadow: inset 0 0 0 1px var(--line); }
+  .look svg { display: block; width: 100%; }
+  .look :global(.fly) { animation: fly 2s linear var(--d) infinite; transform-origin: 0 0; }
+  @keyframes fly { 0% { transform: translate(153px, 196px) scale(0.05); opacity: 0; } 20% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translate(153px, 268px) scale(1.500); opacity: 0; } }
+  .look [data-w] { display: none; }
+  .look:global([data-world='0']) [data-w='0'], .look:global([data-world='1']) [data-w='1'], .look:global([data-world='2']) [data-w='2'] { display: inline; }
+  .look:global(.calm) .fly { animation-duration: 4s; }
+
+  /* avatar */
+  .bust { width: calc(var(--u) * 440); margin: calc(var(--u) * 20) auto 0; filter: drop-shadow(0 0 calc(var(--u) * 50) rgb(90 205 255 / 0.35)); }
+  .bust :global(svg) { display: block; width: 100%; overflow: visible; }
+  .bust :global(svg > *:nth-child(n + 4)) { transform: translate(var(--ex, 0), var(--ey, 0)); transition: transform 120ms ease-out; }
+  .pickrow { display: grid; gap: calc(var(--u) * 10); margin-bottom: calc(var(--u) * 12); }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 10); }
+  .chips.six { grid-template-columns: repeat(3, 1fr); }
+  .chip { aspect-ratio: 1; padding: calc(var(--u) * 6); border-radius: calc(var(--u) * 13); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 200ms ease; }
+  .chip:hover { background: var(--glass-h); }
+  .chip :global(svg) { display: block; width: 100%; }
+  .chip[aria-checked='true'] { background: rgb(27 132 242 / 0.4); box-shadow: inset 0 0 0 calc(var(--u) * 2) #6db8ff; }
+  .chip.dot { display: grid; place-items: center; }
+  .chip.dot::before { content: ''; width: 46%; aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: 0 0 calc(var(--u) * 16) var(--c); }
+
+  /* help */
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 48); text-align: center; }
+  .how svg { width: calc(var(--u) * 210); overflow: visible; }
+  .how h4 { font-size: calc(var(--u) * 32); font-weight: 600; line-height: 1; letter-spacing: 0; }
+  .how p { max-width: 17em; margin: calc(var(--u) * 6) auto 0; color: var(--soft); font-size: calc(var(--u) * 24); line-height: 1.1; }
+  .sweep { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 40 200; animation: sweep 1.6s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+  @keyframes sweep { from { stroke-dashoffset: 40; opacity: 1; } 60%, 100% { stroke-dashoffset: -130; opacity: 0; } }
+  .close { fill: none; stroke: #fff; stroke-width: 2.500; animation: close 1.6s linear infinite; }
+  @keyframes close { from { scale: 1.700; opacity: 0; } 80% { scale: 1; opacity: 1; } 100% { scale: 1; opacity: 0; } }
+  .knot { fill: #060d16; stroke: #e8edf5; stroke-width: 2; stroke-linejoin: round; }
+  .keysline { display: flex; justify-content: center; gap: calc(var(--u) * 48); margin-top: calc(var(--u) * 26); color: var(--soft); font-size: calc(var(--u) * 23); }
+  .keysline b { margin-right: calc(var(--u) * 6); color: #fff; font-weight: 600; }
+
+  .leave { display: grid; align-content: center; gap: calc(var(--u) * 16); height: calc(var(--u) * 440); text-align: center; }
+  .leave h3 { font-size: calc(var(--u) * 60); font-weight: 600; line-height: 1; letter-spacing: 0; }
+  .leave .fine { margin-bottom: calc(var(--u) * 14); font-size: calc(var(--u) * 26); }
+
+  @container (max-width: 760px) {
+    .scr { grid-area: m; grid-template-columns: minmax(0, 1fr); height: auto; row-gap: calc(var(--u) * 28); }
+    .scr .side, .scr .mid, .wide, .full { grid-column: 1; transform: none; }
+    .panel { min-height: 0; }
+    .wide .top, .full .top { grid-template-columns: calc(var(--u) * 100) 1fr calc(var(--u) * 100); }
+    .star span { font-size: calc(var(--u) * 17); }
+    .star { width: calc(var(--u) * 110); margin-left: calc(var(--u) * -55); }
+    .av { width: calc(var(--u) * 92); height: calc(var(--u) * 92); }
+    .disc { width: calc(var(--u) * 110); }
+    .vote, .cards { grid-template-columns: 1fr; }
+    .how { grid-template-columns: 1fr; gap: calc(var(--u) * 24); }
+    .how svg { width: calc(var(--u) * 150); }
+    .keysline { flex-direction: column; align-items: center; gap: calc(var(--u) * 6); }
+    .pane { margin-top: 0; }
+    .turn { height: auto; }
+    .look { width: 70%; margin: 0 auto; }
+    .tabs { grid-template-columns: 1fr 1fr; }
+    .bust { width: calc(var(--u) * 320); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scr, .scr * { transition: none !important; }
+    .av, .star i::before, .look :global(.fly), .sweep, .close { animation: none !important; }
+    .look :global(.fly:nth-of-type(n)) { transform: translate(153px, 240px) scale(0.8); }
+    .sweep { stroke-dasharray: none; opacity: 0.5; }
+  }
+</style>
+
+<script>
+  import { face, party, RIVALS, save, SCHEMES, store, AV, type Done, type Me, type Play } from '../../scripts/crosslight/store';
+  import { DIFFS } from '../../scripts/crosslight/song';
+
+  document.querySelectorAll<HTMLElement>('[data-bsm]').forEach((menu) => {
+    const $ = <T extends Element = HTMLElement>(s: string) => menu.querySelector<T>(s)!;
+    const $$ = <T extends Element = HTMLElement>(s: string) => [...menu.querySelectorAll<T>(s)];
+    const go = (view: string, extra = {}) => menu.dispatchEvent(new CustomEvent('bsm:go', { detail: { view, ...extra } }));
+    const start = (p: Partial<Play> & Pick<Play, 'title' | 'bpm' | 'diff' | 'from'>, notes = 700) =>
+      document.dispatchEvent(new CustomEvent<Play>('xl:play', { detail: { img: '', mode: 'Standard', mods: [], mult: 1, top: Math.round(notes * [0.45, 0.65, 0.85, 1, 1.25][p.diff]) * 920, ...p } }));
+    const on = (view: string, f: (d: Record<string, unknown>) => void) => menu.addEventListener('bsm:view', (e) => { const d = (e as CustomEvent).detail; if (d.view === view) f(d); });
+    const num = (n: number) => Math.round(n).toLocaleString('en-US');
+    $$('[data-home]').forEach((b) => b.addEventListener('click', () => go('main')));
+
+    /* ---------- campaign ---------- */
+    type Mission = { name: string; after: number[]; diff: number; mode: string; mods: string[]; goal: { kind: 'combo' | 'miss' | 'quality' | 'clear'; n: number }; song: { title: string; img: string; bpm: number; notes: number } };
+    const missions: Mission[] = JSON.parse($('[data-missions]').dataset.missions!);
+    const stars = $$<HTMLButtonElement>('[data-star]');
+    const cover = $<HTMLImageElement>('[data-cp-img]'), albums = cover.src.slice(0, cover.src.lastIndexOf('/') + 1);
+    let chosen = 0;
+    const state = (i: number) => (store.camp.includes(i) ? 'done' : !missions[i].after.length || missions[i].after.some((a) => store.camp.includes(a)) ? 'open' : 'locked');
+    const goalText = (g: Mission['goal']) => ({ clear: 'Reach the end', combo: `Hold a streak of ${g.n}`, miss: `Miss no more than ${g.n}`, quality: `Finish with ${g.n}% cut quality` })[g.kind];
+    const pickStar = (i: number) => {
+      chosen = i;
+      const m = missions[i], st = state(i);
+      stars.forEach((s, k) => s.setAttribute('aria-pressed', String(k === i)));
+      cover.src = albums + m.song.img;
+      $('[data-cp-name]').textContent = m.name;
+      $('[data-cp-goal]').textContent = goalText(m.goal);
+      $('[data-cp-info]').textContent = [m.song.title, DIFFS[m.diff], m.mode !== 'Standard' && m.mode, ...m.mods].filter(Boolean).join(' · ');
+      const b = $<HTMLButtonElement>('[data-cp-go]');
+      b.disabled = st === 'locked';
+      b.textContent = st === 'locked' ? 'Light a star before it' : st === 'done' ? 'Play it again' : 'Start mission';
+    };
+    const drawStars = () => {
+      stars.forEach((s, i) => { const st = state(i); s.dataset.s = st; s.setAttribute('aria-label', `${missions[i].name}, ${st === 'done' ? 'complete' : st === 'open' ? 'open' : 'locked'}`); });
+      $$<SVGLineElement>('[data-link]').forEach((l) => { const [a, b] = l.dataset.link!.split('-').map(Number); l.classList.toggle('lit', store.camp.includes(a) && state(b) !== 'locked'); });
+      $('[data-cp-n]').textContent = String(store.camp.length);
+    };
+    stars.forEach((s, i) => s.addEventListener('click', () => pickStar(i)));
+    $('[data-cp-go]').addEventListener('click', () => {
+      const m = missions[chosen];
+      start({ title: m.song.title, img: m.song.img, bpm: m.song.bpm, diff: m.diff, mode: m.mode, mods: m.mods, from: { kind: 'campaign', mission: chosen, goal: m.goal, label: `${m.name}: ${goalText(m.goal).toLowerCase()}` } }, m.song.notes);
+    });
+    on('campaign', () => { drawStars(); const next = missions.findIndex((_, i) => state(i) === 'open'); pickStar(next < 0 ? chosen : next); });
+
+    /* ---------- the lobby ---------- */
+    type Vote = { title: string; img: string; bpm: number; notes: number };
+    const votes: Vote[] = JSON.parse($('[data-votes]').dataset.votes!);
+    const seatEls = $$('[data-seat]'), cards = $$<HTMLButtonElement>('[data-vote]'), ready = $<HTMLButtonElement>('[data-lb-ready]'), msg = $('[data-lb-msg]');
+    const seatOf = [0, 1, 2, 3, 4].map((i) => (i === 2 ? null : RIVALS[i < 2 ? i : i - 1])); // you stand in the middle
+    let picks: (number | null)[] = [], set: boolean[] = [], timers: number[] = [], diff = 3;
+    const later = (f: () => void, ms: number) => timers.push(window.setTimeout(f, ms));
+    const drawLobby = () => {
+      seatEls.forEach((el, i) => {
+        const here = i === 2 || i in picks;
+        el.classList.toggle('empty', !here);
+        el.classList.toggle('ready', !!set[i]);
+        const who = seatOf[i] ?? store.me;
+        const av = el.querySelector<HTMLElement>('[data-av]')!;
+        if (av.dataset.k !== JSON.stringify(who)) { av.innerHTML = face(who); av.dataset.k = JSON.stringify(who); }
+        el.querySelector('[data-nm]')!.textContent = !here ? 'Open' : i === 2 ? 'You' : seatOf[i]!.name;
+        el.querySelector('[data-st]')!.textContent = !here ? 'waiting for a player' : set[i] ? 'Ready' : picks[i] != null ? 'Voted' : 'Choosing';
+      });
+      cards.forEach((c, k) => {
+        c.setAttribute('aria-checked', String(picks[2] === k));
+        const box = c.querySelector<HTMLElement>('[data-cv]')!, ids = picks.map((p, i) => (p === k ? i : -1)).filter((i) => i >= 0);
+        if (box.dataset.k !== ids.join()) { box.innerHTML = ids.map((i) => face(seatOf[i] ?? store.me)).join(''); box.dataset.k = ids.join(); }
+        c.setAttribute('aria-label', `${votes[k].title}, ${ids.length} votes`);
+      });
+      ready.disabled = picks[2] == null || set[2];
+      if (!set[2]) msg.textContent = picks[2] == null ? 'Vote for a song' : `${votes[picks[2]!].title} it is. Ready?`;
+    };
+    const openLobby = (d: Record<string, unknown>) => {
+      timers.forEach(clearTimeout); timers = [];
+      picks = []; picks[2] = null; set = [];
+      diff = typeof d.diff === 'number' ? d.diff : 3;
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      $('[data-lb-code]').textContent = (d.code as string) ?? Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * 32)]).join('');
+      ready.textContent = 'Ready';
+      [0, 1, 3, 4].forEach((i, n) => {
+        later(() => { picks[i] = null; drawLobby(); }, 300 + n * 550);
+        later(() => { picks[i] = [0, 1, 1, 2][n]; drawLobby(); }, 1700 + n * 800);
+        later(() => { set[i] = true; drawLobby(); }, 3200 + n * 700);
+      });
+      drawLobby();
+    };
+    cards.forEach((c, k) => c.addEventListener('click', () => { if (set[2]) return; picks[2] = k; drawLobby(); }));
+    ready.addEventListener('click', () => {
+      set[2] = true; drawLobby();
+      msg.textContent = 'Waiting for the others';
+      const check = () => {
+        if (![0, 1, 2, 3, 4].every((i) => set[i])) { later(check, 200); return; }
+        const tally = votes.map((_, k) => picks.filter((p) => p === k).length);
+        const top = Math.max(...tally), win = tally[picks[2]!] === top ? picks[2]! : tally.indexOf(top), v = votes[win];
+        [3, 2, 1].forEach((n, i) => later(() => { msg.textContent = `${v.title} wins the vote`; ready.textContent = `Starting in ${n}`; }, i * 750));
+        later(() => start({ title: v.title, img: v.img, bpm: v.bpm, diff, from: { kind: 'lobby', label: `“${v.title}” won the vote` } }, v.notes), 2300);
+      };
+      check();
+    });
+    on('lobby', openLobby);
+    $('[data-lb-leave]').addEventListener('click', () => { timers.forEach(clearTimeout); go('main'); });
+
+    let code = '';
+    const cells = [...$('[data-cells]').children];
+    const drawCode = () => { cells.forEach((c, i) => { c.textContent = code[i] ?? ''; }); $<HTMLButtonElement>('[data-key-go]').disabled = code.length < 5; };
+    const type = (k: string) => { if (code.length < 5) { code += k; drawCode(); } };
+    $$('[data-key]').forEach((b) => b.addEventListener('click', () => type(b.dataset.key!)));
+    $('[data-key-del]').addEventListener('click', () => { code = code.slice(0, -1); drawCode(); });
+    $('[data-key-go]').addEventListener('click', () => go('lobby', { code }));
+    menu.addEventListener('keydown', (e) => {
+      if (menu.dataset.view !== 'code' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[a-z2-9]$/i.test(e.key) && !/[io]/i.test(e.key)) type(e.key.toUpperCase());
+      if (e.key === 'Backspace') { code = code.slice(0, -1); drawCode(); }
+    });
+    on('code', () => { code = ''; drawCode(); });
+
+    /* ---------- party ---------- */
+    const drawParty = () => {
+      party.turn %= party.names.length;
+      const ul = $('[data-pt-people]');
+      ul.replaceChildren(...party.names.map((n, i) => {
+        const li = document.createElement('li');
+        if (i === party.turn) li.className = 'now';
+        li.append(n);
+        if (party.names.length > 1) {
+          const x = document.createElement('button');
+          x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove ${n}`);
+          x.addEventListener('click', () => { party.names.splice(i, 1); if (i < party.turn) party.turn--; drawParty(); });
+          li.append(x);
+        }
+        return li;
+      }));
+      $('[data-pt-add]').style.visibility = party.names.length < 5 ? '' : 'hidden';
+      $('[data-pt-who]').textContent = party.names[party.turn];
+      const next = party.names[(party.turn + 1) % party.names.length];
+      $('[data-pt-next]').textContent = party.names.length > 1 ? `${next} is next` : 'Add someone to take turns';
+      const ol = $('[data-pt-table]');
+      const rows = [...party.table].sort((a, b) => b.s - a.s).slice(0, 7);
+      ol.replaceChildren(...(rows.length ? rows.map((r, i) => {
+        const li = document.createElement('li'), name = document.createElement('span'), song = document.createElement('small');
+        name.textContent = r.name; song.textContent = `${r.title}, ${r.rank}`; name.append(song);
+        const n = document.createElement('span'); n.textContent = String(i + 1);
+        const s = document.createElement('span'); s.textContent = num(r.s);
+        li.append(n, name, s);
+        return li;
+      }) : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'No scores yet. The first song sets the mark.' })]));
+    };
+    $<HTMLFormElement>('[data-pt-add]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const i = (e.currentTarget as HTMLElement).querySelector('input')!, n = i.value.trim();
+      if (n && party.names.length < 5) { party.names.push(n); i.value = ''; drawParty(); }
+    });
+    $('[data-pt-go]').addEventListener('click', () => { party.on = true; go('main'); });
+    on('party', drawParty);
+
+    /* ---------- settings ---------- */
+    let from = 'main';
+    const s = store.set, look = $('[data-look]');
+    const drawSet = () => {
+      const c = SCHEMES[s.scheme];
+      menu.style.setProperty('--l', c.left); menu.style.setProperty('--r', c.right);
+      look.dataset.world = String(s.world);
+      look.classList.toggle('calm', s.calm);
+      $$('[data-scheme]').forEach((b, i) => b.setAttribute('aria-checked', String(i === s.scheme)));
+      $$('[data-world].opt').forEach((b, i) => b.setAttribute('aria-checked', String(i === s.world)));
+      $('[data-out="speed"]').textContent = s.speed < 13 ? 'Slow, more time to look' : s.speed < 18 ? 'Normal' : 'Fast, less on screen at once';
+      for (const k of ['music', 'fx'] as const) $(`[data-out="${k}"]`).textContent = s[k] ? `${Math.round(s[k] * 100)}%` : 'Off';
+      $$<SVGElement>('.fly').forEach((f) => { f.style.animationDuration = `${(30 / s.speed).toFixed(2)}s`; });
+    };
+    const tab = (i: number) => { $$('[data-tab]').forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; }); $$('[data-pane]').forEach((p, k) => { p.hidden = k !== i; }); };
+    $$('[data-tab]').forEach((t, i, all) => {
+      t.addEventListener('click', () => tab(i));
+      t.addEventListener('keydown', (e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); const k = (i + d + 4) % 4; tab(k); all[k].focus({ preventScroll: true }); } });
+    });
+    $$('[data-scheme]').forEach((b, i) => b.addEventListener('click', () => { s.scheme = i; drawSet(); save(); }));
+    $$('[data-world].opt').forEach((b, i) => b.addEventListener('click', () => { s.world = i; drawSet(); save(); }));
+    $$<HTMLInputElement>('[data-set]').forEach((el) => {
+      const k = el.dataset.set as 'speed' | 'music' | 'fx' | 'calm' | 'sparks' | 'auto';
+      const box = el.type === 'checkbox';
+      if (box) el.checked = s[k] as boolean; else el.value = String(s[k]);
+      el.addEventListener('input', () => { (s[k] as number | boolean) = box ? el.checked : Number(el.value); drawSet(); save(); });
+    });
+    drawSet();
+    on('settings', (d) => { from = (d.was as string) || 'main'; tab(Number(d.tab ?? 0)); });
+    $('[data-se-back]').addEventListener('click', () => go(from));
+
+    /* ---------- avatar ---------- */
+    const bust = $('[data-bust]'), chips = $$<HTMLButtonElement>('[data-av-k]');
+    const drawMe = () => {
+      const me = store.me;
+      bust.innerHTML = face(me);
+      chips.forEach((c) => {
+        const k = c.dataset.avK as 'shape' | 'visor' | 'colour', v = Number(c.dataset.avV);
+        if (k !== 'colour') c.innerHTML = face({ ...me, [k]: v } as Me);
+        c.setAttribute('aria-checked', String(me[k] === v));
+      });
+    };
+    chips.forEach((c) => c.addEventListener('click', () => { store.me[c.dataset.avK as 'shape'] = Number(c.dataset.avV); drawMe(); save(); }));
+    $('[data-av-rand]').addEventListener('click', () => {
+      const me = store.me, r = (n: number, not: number) => (not + 1 + Math.floor(Math.random() * (n - 1))) % n;
+      me.shape = r(4, me.shape); me.visor = r(4, me.visor); me.colour = r(AV.colours.length, me.colour); drawMe(); save();
+    });
+    // its visor follows the pointer
+    menu.addEventListener('pointermove', (e) => {
+      if (menu.dataset.view !== 'avatar') return;
+      const b = bust.getBoundingClientRect();
+      bust.style.setProperty('--ex', `${Math.max(-4, Math.min(4, (e.clientX - b.left - b.width / 2) / 70))}px`);
+      bust.style.setProperty('--ey', `${Math.max(-3, Math.min(3, (e.clientY - b.top - b.height / 2) / 70))}px`);
+    });
+    on('avatar', drawMe);
+
+    /* ---------- help ---------- */
+    $('[data-hp-go]').addEventListener('click', () => start({ title: 'Warm up', bpm: 100, diff: 0, mods: ['No Bombs'], from: { kind: 'help', label: 'Slow, and nothing to lose' } }));
+
+    /* ---------- coming back from a level ---------- */
+    document.addEventListener('xl:done', (e) => {
+      const d = (e as CustomEvent<Done>).detail;
+      if (d.play.from.kind === 'party' && d.play.from.player) party.table.push({ name: d.play.from.player, title: d.play.title, rank: d.rank, s: d.score });
+    });
+    document.addEventListener('xl:left', (e) => {
+      const k = (e as CustomEvent<Play>).detail.from.kind;
+      if (k === 'campaign') go('campaign');
+      if (k === 'lobby') go('lobby', { code: $('[data-lb-code]').textContent });
+      if (k === 'party') { if (party.table.length) party.turn++; go('party'); }
+    });
+  });
+</script>

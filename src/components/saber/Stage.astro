@@ -1,0 +1,610 @@
+---
+/**
+ * Where Play leads: the level, the display around it, the pause and the results.
+ *
+ * The display keeps the middle of the view clear, because that is where the targets come from. Each
+ * reading sits where a glance finds it and can be read by shape as well as by number: the streak on
+ * the left, the multiplier ring on the right, the score and the song's length along the top, and
+ * energy as two blades of light along the bottom that draw in toward the middle as it runs out.
+ *
+ * The results answer three questions in order: how did I do (the rank, lit like the sign), why (each
+ * hand's cuts, and the whole song as a line), and what did it earn (XP for the pass, the challenge).
+ *
+ * The level is Crosslight, an original piece written for this prototype; see scripts/crosslight.
+ * It opens on an `xl:play` event and answers with `xl:done`.
+ */
+---
+
+<dialog class="xl" data-xl aria-label="Demo level">
+  <canvas class="xl-view" data-view aria-hidden="true"></canvas>
+  <div class="xl-shade" aria-hidden="true"></div>
+
+  <div class="hud" data-hud aria-hidden="true">
+    <div class="h-top">
+      <div class="h-line"><i data-line></i><span data-parts></span></div>
+      <p class="h-score" data-score>0</p>
+      <p class="h-goal" data-goal hidden></p>
+    </div>
+    <div class="h-left">
+      <p class="h-lab">Streak</p>
+      <p class="h-streak" data-streak>0</p>
+      <p class="h-full" data-full>Full combo</p>
+      <ol class="h-rivals" data-rivals></ol>
+    </div>
+    <div class="h-right">
+      <div class="h-ring">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" /><circle class="on" cx="60" cy="60" r="52" pathLength="100" data-ring /></svg>
+        <p><small>×</small><span data-mult>1</span></p>
+      </div>
+      <p class="h-lab">Cut quality</p>
+      <p class="h-q"><b data-rank>SS</b> <span data-q>100%</span></p>
+    </div>
+    <div class="h-energy" data-energy><i class="l"></i><b></b><i class="r"></i></div>
+    <div class="h-pops" data-pops></div>
+  </div>
+
+  <div class="xl-tools" data-tools>
+    <button type="button" class="t-btn" data-auto aria-pressed="false">Autoplay</button>
+    <button type="button" class="t-btn round" data-pause aria-label="Pause">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 6v12M15.500 6v12" /></svg>
+    </button>
+  </div>
+
+  <div class="xl-card" data-card>
+    <p class="c-over" data-c-over></p>
+    <p class="c-title">Crosslight</p>
+    <p class="c-note" data-c-note></p>
+    <ul class="c-how" role="list">
+      <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l12 20-3 9-9-5-9 5-3-9z" /><path class="go" d="M24 46V36" /></svg><span data-how>Sweep through each dart the way it points</span></li>
+      <li><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="8" /><circle class="go" cx="24" cy="24" r="17" /></svg><span>Sweep as the ring closes, on the beat</span></li>
+    </ul>
+    <p class="c-count" data-count aria-live="polite">Tuning up</p>
+  </div>
+
+  <div class="xl-pause" data-pause-box hidden>
+    <h2>Paused</h2>
+    <button type="button" class="b pink" data-resume>Continue</button>
+    <button type="button" class="b" data-restart>Restart</button>
+    <button type="button" class="b" data-quit>Back to the menu</button>
+  </div>
+
+  <section class="res" data-res hidden aria-labelledby="res-h">
+    <div class="r-rank">
+      <h2 id="res-h" data-r-h tabindex="-1">Level cleared</h2>
+      <div class="r-letter" role="img" data-r-rank></div>
+      <p class="r-badge" data-r-badge></p>
+    </div>
+    <div class="r-main">
+      <p class="r-song" data-r-song></p>
+      <p class="r-score"><span data-r-score>0</span><em data-r-best hidden>New best</em></p>
+      <dl class="r-nums">
+        <div><dt>Cut quality</dt><dd data-r-q></dd></div>
+        <div><dt>Longest streak</dt><dd data-r-combo></dd></div>
+        <div><dt>Clean</dt><dd data-r-hit></dd></div>
+        <div><dt>Missed</dt><dd data-r-miss></dd></div>
+      </dl>
+      <div class="r-hands" data-r-hands></div>
+      <figure class="r-line"><svg viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true" data-r-line></svg><figcaption>Your cuts through the song, taller for cleaner. A gap is a miss.</figcaption></figure>
+    </div>
+    <div class="r-side">
+      <ol class="r-place" data-r-place hidden></ol>
+      <div class="r-xp" data-r-xp>
+        <p><b data-r-xpn></b> <span data-r-xpt></span></p>
+      </div>
+      <button type="button" class="b pink" data-again>Play again</button>
+      <button type="button" class="b" data-leave>Continue</button>
+    </div>
+  </section>
+  <svg class="xl-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="l" d="M-4 8L104 92" /><path class="r" d="M104 8L-4 92" /></svg>
+</dialog>
+
+<style>
+  .xl {
+    --l: #ff3a4c;
+    --r: #2f9dff;
+    --ink: #eef9ff;
+    --mute: rgb(205 232 245 / 0.72);
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --s: clamp(0.52px, min(100vw / 1440, 100dvh / 860), 1.5px); /* a design pixel on a 1440 by 860 window */
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: #02040a;
+    color: var(--ink);
+    font: italic 400 calc(var(--s) * 22) / 1.1 'Teko Variable', 'Teko', sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .xl::backdrop { background: transparent; }
+  .xl p, .xl h2, .xl ol, .xl ul, .xl dl, .xl dd, .xl figure { margin: 0; padding: 0; }
+  .xl ol, .xl ul { list-style: none; }
+  .xl h2 { font: inherit; letter-spacing: inherit; }
+  .xl [hidden] { display: none !important; }
+
+  /* the way in: two strokes of light cross the menu, and it opens along the cut */
+  .xl[open] { animation: xl-open 620ms cubic-bezier(0.7, 0, 0.15, 1) 230ms both; }
+  @keyframes xl-open {
+    from { clip-path: polygon(0 8%, 100% 92%, 100% 92.500%, 0 8.500%); }
+    to { clip-path: polygon(0 -100%, 100% -16%, 100% 200%, 0 116%); }
+  }
+  .xl.closing { animation: xl-close 320ms ease-in forwards; }
+  @keyframes xl-close { to { opacity: 0; } }
+  .xl-slash { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .xl-slash path { fill: none; stroke: var(--l); stroke-width: 6px; vector-effect: non-scaling-stroke; stroke-dasharray: 5000; stroke-dashoffset: 5000; filter: drop-shadow(0 0 12px var(--l)); animation: slash 700ms cubic-bezier(0.6, 0, 0.1, 1) both; }
+  .xl-slash .r { stroke: var(--r); filter: drop-shadow(0 0 12px var(--r)); animation-delay: 110ms; }
+  @keyframes slash { 45% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+  .xl-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .xl.live .xl-view { cursor: none; }
+  .xl-shade { position: absolute; inset: 0; background: radial-gradient(90% 90% at 50% 45%, rgb(2 6 14 / 0.62), rgb(2 6 14 / 0.88)); opacity: 0; transition: opacity 500ms ease; pointer-events: none; }
+  .xl[data-at='results'] .xl-shade, .xl[data-at='paused'] .xl-shade { opacity: 1; }
+  .xl[data-at='card'] .xl-shade { opacity: 0.55; }
+
+  /* ---------- the display ---------- */
+  .hud { position: absolute; inset: 0; pointer-events: none; perspective: 900px; transition: opacity 400ms ease; font-variant-numeric: tabular-nums; }
+  .xl:not([data-at='play']) .hud { opacity: 0; }
+  .h-lab { color: var(--mute); font-size: calc(var(--s) * 22); letter-spacing: 0.06em; text-transform: uppercase; }
+  .h-top { position: absolute; top: calc(var(--s) * 30); left: 50%; width: min(calc(var(--s) * 560), 64vw); translate: -50% 0; text-align: center; }
+  .h-line { position: relative; height: calc(var(--s) * 4); border-radius: 4px; background: rgb(255 255 255 / 0.18); }
+  .h-line i { position: absolute; inset: 0; border-radius: inherit; background: #fff; box-shadow: 0 0 12px rgb(255 255 255 / 0.7); transform-origin: left; scale: var(--v, 0) 1; }
+  .h-line span { position: absolute; inset: 0; }
+  .h-line :global(b) { position: absolute; top: calc(var(--s) * -5); width: calc(var(--s) * 14); height: calc(var(--s) * 14); margin-left: calc(var(--s) * -7); rotate: 45deg; border-radius: 2px; background: #07111c; box-shadow: 0 0 0 calc(var(--s) * 2) #fff; }
+  .h-score { margin-top: calc(var(--s) * 16) !important; font-size: calc(var(--s) * 58); font-weight: 600; line-height: 0.9; }
+  .h-goal { display: inline-block; margin-top: calc(var(--s) * 6) !important; padding: calc(var(--s) * 7) calc(var(--s) * 18) calc(var(--s) * 4) !important; border-radius: 99px; background: rgb(8 26 46 / 0.72); font-size: calc(var(--s) * 23); }
+  .h-left, .h-right { position: absolute; top: 34%; width: calc(var(--s) * 240); text-align: center; }
+  .h-left { left: calc(50% - var(--s) * 600); transform: rotateY(22deg); }
+  .h-right { right: calc(50% - var(--s) * 600); transform: rotateY(-22deg); }
+  .h-streak { font-size: calc(var(--s) * 132); font-weight: 600; line-height: 0.82; padding-top: calc(var(--s) * 14) !important; }
+  .h-streak.pop { animation: pop 160ms ease-out; }
+  @keyframes pop { from { scale: 1.12; } }
+  .h-streak.lost { animation: lost 420ms ease-out; }
+  @keyframes lost { from { color: var(--l); translate: 0 calc(var(--s) * 14); opacity: 0.3; } }
+  .h-full { color: #ffd76a; font-size: calc(var(--s) * 24); transition: opacity 400ms ease; }
+  .h-full.off { opacity: 0; }
+  .h-rivals { display: grid; gap: calc(var(--s) * 4); margin-top: calc(var(--s) * 18) !important; text-align: left; }
+  .h-rivals:empty { display: none; }
+  .h-rivals :global(li) { display: grid; grid-template-columns: calc(var(--s) * 22) calc(var(--s) * 30) 1fr auto; gap: calc(var(--s) * 8); align-items: center; padding: calc(var(--s) * 4) calc(var(--s) * 10); border-radius: calc(var(--s) * 9); font-size: calc(var(--s) * 22); }
+  .h-rivals :global(li.me) { background: rgb(27 132 242 / 0.45); }
+  .h-rivals :global(svg) { display: block; width: 100%; }
+  .h-ring { position: relative; width: calc(var(--s) * 150); margin: 0 auto calc(var(--s) * 18); }
+  .h-ring svg { display: block; rotate: -90deg; }
+  .h-ring circle { fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 7; }
+  .h-ring .on { stroke: #fff; stroke-linecap: round; stroke-dasharray: var(--v, 0) 100; transition: stroke-dasharray 160ms ease; filter: drop-shadow(0 0 5px rgb(255 255 255 / 0.8)); }
+  .h-ring p { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: calc(var(--s) * 10) !important; font-size: calc(var(--s) * 78); font-weight: 600; line-height: 1; }
+  .h-ring small { font-size: 0.5em; font-weight: 400; }
+  .h-ring.up { animation: pop 380ms var(--ease); }
+  .h-q { font-size: calc(var(--s) * 36); }
+  .h-q b { font-weight: 600; }
+  /* energy: two blades that draw in to the middle */
+  .h-energy { position: absolute; bottom: calc(var(--s) * 40); left: 50%; display: flex; align-items: center; justify-content: center; width: min(calc(var(--s) * 720), 82vw); height: calc(var(--s) * 7); translate: -50% 0; border-radius: 9px; background: rgb(255 255 255 / 0.1); }
+  .h-energy i { width: calc(var(--e, 0.5) * 50%); height: 100%; transition: width 260ms var(--ease); }
+  .h-energy .l { border-radius: 9px 0 0 9px; background: linear-gradient(90deg, #fff, var(--l) 18%); box-shadow: 0 0 calc(var(--s) * 18) var(--l); }
+  .h-energy .r { border-radius: 0 9px 9px 0; background: linear-gradient(270deg, #fff, var(--r) 18%); box-shadow: 0 0 calc(var(--s) * 18) var(--r); }
+  .h-energy b { flex: none; width: calc(var(--s) * 3); height: calc(var(--s) * 19); background: #fff; }
+  .h-energy.low { animation: low 700ms ease-in-out infinite alternate; }
+  @keyframes low { to { opacity: 0.45; } }
+  .h-pops :global(span) { position: absolute; left: 0; top: 0; font-size: calc(var(--s) * 34); font-weight: 600; line-height: 1; animation: rise 720ms ease-out forwards; }
+  .h-pops :global(.top) { font-size: calc(var(--s) * 48); text-shadow: 0 0 14px #fff; }
+  .h-pops :global(.miss) { color: rgb(255 255 255 / 0.75); font-size: calc(var(--s) * 27); font-weight: 400; }
+  @keyframes rise { from { opacity: 0; transform: translate(-50%, -30%) scale(0.7); } 18% { opacity: 1; transform: translate(-50%, -90%) scale(1); } 60% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -210%); } }
+
+  /* ---------- buttons ---------- */
+  .xl button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .xl button:focus-visible { outline: 2px solid #9be9ff; outline-offset: 4px; }
+  .xl-tools { position: absolute; top: calc(var(--s) * 22); right: calc(var(--s) * 26); display: flex; gap: 10px; }
+  .xl[data-at='results'] .xl-tools, .xl[data-at='paused'] .xl-tools { display: none; }
+  .t-btn { min-height: 44px; padding: 5px 18px 0; border-radius: 99px; background: rgb(140 210 245 / 0.12); box-shadow: inset 0 0 0 1px rgb(170 230 255 / 0.25); font-size: 20px !important; line-height: 1; transition: background-color 200ms ease; }
+  .t-btn:hover { background: rgb(170 232 255 / 0.26); }
+  .t-btn[aria-pressed='true'] { background: #1b84f2; }
+  .t-btn.round { display: grid; place-items: center; width: 44px; padding: 0; }
+  .t-btn svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.500; stroke-linecap: round; }
+  .b { position: relative; min-height: max(48px, calc(var(--s) * 68)); padding: calc(var(--s) * 8) calc(var(--s) * 30) 0; border-radius: calc(var(--s) * 13); background: rgb(160 225 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(170 230 255 / 0.24); font-size: max(20px, calc(var(--s) * 29)) !important; font-weight: 500 !important; text-transform: uppercase; transition: background-color 200ms ease, translate 240ms var(--ease), box-shadow 240ms ease; }
+  .b:hover { background: rgb(170 232 255 / 0.22); translate: 0 -3px; }
+  .b.pink { background: linear-gradient(200deg, #e8327c, #d3145f 62%); box-shadow: 0 0 calc(var(--s) * 26) rgb(255 45 125 / 0.35); font-weight: 600 !important; }
+  .b.pink:hover { box-shadow: 0 0 calc(var(--s) * 48) rgb(255 45 125 / 0.75); }
+
+  /* ---------- the title card and the count ---------- */
+  .xl-card { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(var(--s) * 10); padding: 24px; text-align: center; transition: opacity 260ms ease, scale 500ms ease; pointer-events: none; }
+  .xl:not([data-at='card']) .xl-card { opacity: 0; scale: 1.08; visibility: hidden; }
+  .c-over, .c-note { max-width: 34em; color: var(--ink); font-size: max(18px, calc(var(--s) * 25)); text-wrap: balance; }
+  .c-title { font-size: calc(var(--s) * 150); font-weight: 600; line-height: 0.8; letter-spacing: 0.01em; padding-top: calc(var(--s) * 18) !important; }
+  .c-how { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--s) * 18) calc(var(--s) * 56); margin-top: calc(var(--s) * 30) !important; }
+  .c-how li { display: flex; align-items: center; gap: 12px; max-width: 15em; font-size: max(18px, calc(var(--s) * 25)); text-align: left; }
+  .c-how svg { flex: none; width: calc(var(--s) * 52); fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .c-how li:first-child path:first-child { fill: var(--l); stroke: none; }
+  .c-how .go { opacity: 0.6; }
+  .c-count { display: grid; place-items: center; min-height: 1.1em; margin-top: calc(var(--s) * 20) !important; font-size: calc(var(--s) * 84); font-weight: 600; line-height: 1; }
+  .c-count.tick { animation: pop 320ms var(--ease); }
+
+  .xl-pause { position: absolute; inset: 0; display: grid; align-content: center; justify-content: center; gap: 14px; }
+  .xl-pause h2 { margin-bottom: 14px; font-size: calc(var(--s) * 96); font-weight: 600; line-height: 0.9; text-align: center; }
+  .xl-pause .b { min-width: 280px; }
+
+  /* ---------- the results ---------- */
+  .res { position: absolute; inset: 0; display: grid; grid-template-columns: calc(var(--s) * 330) minmax(0, calc(var(--s) * 560)) calc(var(--s) * 290); align-content: center; justify-content: center; align-items: center; gap: calc(var(--s) * 56); padding: calc(var(--s) * 20); perspective: 1500px; touch-action: auto; }
+  .r-rank { text-align: center; transform: rotateY(14deg); }
+  .r-rank h2 { font-size: calc(var(--s) * 50); font-weight: 600; line-height: 1; outline: none; }
+  /* the rank is a neon sign: a tube of light, and it stutters on */
+  .r-letter { height: calc(var(--s) * 270); margin: calc(var(--s) * 26) 0 calc(var(--s) * 18); animation: sign 1100ms linear 200ms both; }
+  .r-letter :global(svg) { height: 100%; max-width: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .r-letter :global(.halo) { stroke: var(--rk); stroke-width: 17; opacity: 0.85; filter: blur(9px); }
+  .r-letter :global(.tube) { stroke: var(--rk); stroke-width: 10; }
+  .r-letter :global(.core) { stroke: #fff; stroke-width: 4; }
+  @keyframes sign { 0% { opacity: 0.05; } 12% { opacity: 1; } 18% { opacity: 0.2; } 30% { opacity: 0.9; } 36% { opacity: 0.3; } 52%, 100% { opacity: 1; } }
+  .r-badge { min-height: 1.1em; color: #ffd76a; font-size: calc(var(--s) * 34); font-weight: 500; }
+  .r-song { color: var(--mute); font-size: calc(var(--s) * 27); }
+  .r-score { display: flex; align-items: baseline; gap: calc(var(--s) * 20); font-size: calc(var(--s) * 118); font-weight: 600; line-height: 0.95; font-variant-numeric: tabular-nums; }
+  .r-score em { padding: calc(var(--s) * 8) calc(var(--s) * 16) calc(var(--s) * 4); border-radius: 99px; background: #ffd76a; color: #221700; font-size: calc(var(--s) * 25); line-height: 1; translate: 0 calc(var(--s) * -22); }
+  .r-nums { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 12px; margin-top: calc(var(--s) * 8) !important; }
+  .r-nums dt { color: var(--mute); font-size: calc(var(--s) * 21); }
+  .r-nums dd { font-size: calc(var(--s) * 42); font-weight: 500; line-height: 1; }
+  .r-hands { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 36); margin-top: calc(var(--s) * 26); }
+  .r-hands :global(h3) { margin: 0 0 calc(var(--s) * 8); font: inherit; font-size: calc(var(--s) * 25); font-weight: 500; letter-spacing: 0; }
+  .r-hands :global(h3 b) { float: right; font-weight: 500; }
+  .r-hands :global(p) { display: grid; grid-template-columns: calc(var(--s) * 104) 1fr calc(var(--s) * 58); align-items: center; gap: calc(var(--s) * 10); font-size: calc(var(--s) * 21); }
+  .r-hands :global(p span:last-child) { text-align: right; }
+  .r-hands :global(p i) { height: calc(var(--s) * 7); margin-top: calc(var(--s) * -5); border-radius: 9px; background: linear-gradient(90deg, var(--c) calc(var(--v) * 100%), rgb(255 255 255 / 0.14) 0); }
+  .r-line { margin-top: calc(var(--s) * 26) !important; }
+  .r-line svg { display: block; width: 100%; height: calc(var(--s) * 84); overflow: visible; }
+  .r-line figcaption { margin-top: calc(var(--s) * 8); color: var(--mute); font-size: calc(var(--s) * 20); }
+  .r-side { display: grid; gap: calc(var(--s) * 14); transform: rotateY(-14deg); }
+  .r-xp { padding: calc(var(--s) * 18) calc(var(--s) * 20) calc(var(--s) * 13); border-radius: calc(var(--s) * 13); background: #1467c4; }
+  .r-xp b { font-size: calc(var(--s) * 40); font-weight: 600; }
+  .r-xp span { display: block; font-size: calc(var(--s) * 22); }
+  .r-place { display: grid; gap: calc(var(--s) * 5); }
+  .r-place :global(li) { display: grid; grid-template-columns: calc(var(--s) * 24) calc(var(--s) * 44) 1fr auto; align-items: center; gap: calc(var(--s) * 9); padding: calc(var(--s) * 5) calc(var(--s) * 12); border-radius: calc(var(--s) * 11); background: rgb(160 225 255 / 0.07); font-size: calc(var(--s) * 24); }
+  .r-place :global(li.me) { background: rgb(27 132 242 / 0.5); }
+  .r-place :global(svg) { display: block; width: 100%; }
+  .res > * { animation: r-in 600ms var(--ease) backwards; }
+  .r-main { animation-delay: 160ms !important; }
+  .r-side { animation-delay: 320ms !important; }
+  @keyframes r-in { from { opacity: 0; translate: 0 40px; } }
+
+  @media (max-aspect-ratio: 1/1) {
+    .xl { --s: clamp(0.5px, min(100vw / 620, 100dvh / 1180), 1.500px); }
+    .h-top { top: calc(var(--s) * 104); width: 82vw; }
+    .h-left, .h-right { top: auto; bottom: calc(var(--s) * 74); width: calc(var(--s) * 200); transform: none; }
+    .h-left { left: 8px; }
+    .h-right { right: 8px; }
+    .h-streak { font-size: calc(var(--s) * 92); }
+    .h-ring { width: calc(var(--s) * 100); }
+    .h-ring p { font-size: calc(var(--s) * 52); }
+    .h-rivals { position: absolute; bottom: 100%; width: calc(var(--s) * 230); }
+    .c-how { flex-direction: column; align-items: start; }
+    .res { grid-template-columns: minmax(0, calc(var(--s) * 560)); align-content: safe center; justify-content: center; gap: calc(var(--s) * 22); overflow-y: auto; }
+    .r-rank, .r-side { transform: none; }
+    .r-letter { height: calc(var(--s) * 170); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xl *, .xl[open], .xl.closing { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+    .h-pops :global(span) { animation-duration: 720ms !important; }
+  }
+</style>
+
+<script>
+  import { chart, compose, most, multAt, rankOf, render, DIFFS, type Chart, type Song } from '../../scripts/crosslight/song';
+  import { bestKey, face, RIVALS, save, SCHEMES, store, type Done, type Play } from '../../scripts/crosslight/store';
+  import type { Cut, Level } from '../../scripts/crosslight/level';
+
+  const box = document.querySelector<HTMLDialogElement>('[data-xl]');
+  if (box) {
+    const $ = <T extends Element = HTMLElement>(s: string) => box.querySelector<T>(s)!;
+    const num = (n: number) => Math.round(n).toLocaleString('en-US');
+    const view = $<HTMLCanvasElement>('[data-view]');
+    const card = $('[data-count]'), pauseBox = $('[data-pause-box]'), res = $('[data-res]');
+    const autoBtn = $('[data-auto]'), energyEl = $('[data-energy]'), pops = $('[data-pops]');
+    const cache = new Map<string, AudioBuffer>(); // the last few pieces, ready to play again
+    type At = 'card' | 'play' | 'paused' | 'results';
+
+    let play: Play, song: Song, plan: Chart, level: Level | null = null;
+    let ac: AudioContext | null = null, src: AudioBufferSourceNode | null = null, bus: GainNode;
+    let at: At = 'card', start = 0, rate = 1, raf = 0, run = 0, frozen = 0, usedAuto = false, noFail = false, nudge = 0;
+    let raw = 0, worth = 0, seen = 0, combo = 0, longest = 0, missed = 0, energy = 0.5, cuts: (Cut | null)[] = [], failed = false;
+    const go = (a: At) => { at = a; box.dataset.at = a; box.classList.toggle('live', a === 'play'); };
+    const now = () => (ac ? (ac.currentTime - start) * rate : 0);
+    const wait = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
+
+    /* ---------- the display ---------- */
+    const quality = () => (seen ? worth / (seen * 115) : 1);
+    const score = () => (raw / most(plan.marks.length)) * play.top * play.mult;
+    const pop = (el: Element, c: string) => { el.classList.remove(c); void (el as HTMLElement).offsetWidth; el.classList.add(c); };
+    const draw = () => {
+      $('[data-score]').textContent = num(score());
+      $('[data-streak]').textContent = String(combo);
+      const m = multAt(combo), lo = { 1: 0, 2: 2, 4: 6, 8: 14 }[m]!, hi = { 1: 2, 2: 6, 4: 14, 8: 14 }[m]!;
+      const was = $('[data-mult]').textContent;
+      $('[data-mult]').textContent = String(m);
+      if (Number(was) < m) pop($('.h-ring'), 'up');
+      $<SVGElement>('[data-ring]').style.setProperty('--v', String(m === 8 ? 100 : ((combo - lo) / (hi - lo)) * 100));
+      $('[data-q]').textContent = `${(quality() * 100).toFixed(1)}%`;
+      $('[data-rank]').textContent = rankOf(quality());
+      $('[data-full]').classList.toggle('off', missed > 0);
+      energyEl.style.setProperty('--e', String(energy));
+      energyEl.classList.toggle('low', energy < 0.22);
+      const g = play.from.goal;
+      if (g) $('[data-goal]').textContent = g.kind === 'combo' ? `Streak of ${g.n}: ${Math.min(longest, g.n)} so far` : g.kind === 'miss' ? `Miss no more than ${g.n}: ${missed} so far` : g.kind === 'quality' ? `Cut quality ${g.n}%: now ${(quality() * 100).toFixed(0)}%` : 'Reach the end';
+    };
+    const say = (txt: string, x: number, y: number, cls: string, colour = '') => {
+      const s = document.createElement('span');
+      s.textContent = txt; s.className = cls;
+      s.style.left = `${x}px`; s.style.top = `${y}px`; s.style.color = colour;
+      pops.append(s);
+      s.addEventListener('animationend', () => s.remove());
+      while (pops.childElementCount > 14) pops.firstElementChild!.remove();
+    };
+    const rows = (final = false) => {
+      const share = final ? 1 : seen / plan.marks.length;
+      const all = [...RIVALS.map((r, i) => ({ r, s: play.top * share * r.skill * (1 + 0.05 * Math.sin(seen * 0.23 + i * 2)), me: false })), { r: { ...store.me }, s: score(), me: true }].sort((a, b) => b.s - a.s);
+      return { place: all.findIndex((x) => x.me) + 1, html: all, };
+    };
+    const list = (el: HTMLElement, final = false) => {
+      const { html, place } = rows(final);
+      el.replaceChildren(...html.map((x, i) => {
+        const li = document.createElement('li');
+        if (x.me) li.className = 'me';
+        li.innerHTML = `<span>${i + 1}</span>${face(x.r)}<span></span>${final ? `<span>${num(x.s)}</span>` : ''}`;
+        li.children[2].textContent = x.me ? 'You' : x.r.name;
+        return li;
+      }));
+      return place;
+    };
+
+    /* ---------- sound ---------- */
+    // a cut rings with a note of the piece's own scale; a miss is a soft knock
+    const blip = (cut: boolean, hand: number, strong = false) => {
+      if (!ac || !store.set.fx) return;
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = cut ? 'triangle' : 'sine';
+      const step = [0, 3, 7, 10, 12, 15][combo % 6];
+      o.frequency.setValueAtTime(cut ? 440 * 2 ** ((song.root + 24 + step + (hand ? 12 : 0) - 69) / 12) : 130, t);
+      if (!cut) o.frequency.exponentialRampToValueAtTime(60, t + 0.12);
+      g.gain.setValueAtTime(store.set.fx * (cut ? (strong ? 0.24 : 0.15) : 0.3), t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (cut ? 0.22 : 0.16));
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.25);
+    };
+
+    const hurt = (e: number) => {
+      energy = Math.max(0, energy - e * (play.diff < 2 ? 0.6 : 1));
+      if (play.mods.includes('One Life')) energy = 0;
+      combo = 0;
+      if (level) level.combo = 0;
+      pop($('[data-streak]'), 'lost');
+      if (energy <= 0 && !noFail && !failed) lose();
+    };
+    const events = {
+      cut: (c: Cut, x: number, y: number) => {
+        combo++; longest = Math.max(longest, combo); seen++;
+        raw += c.pts * multAt(combo); worth += c.pts;
+        energy = Math.min(1, energy + 0.022);
+        cuts.push({ ...c });
+        say(String(c.pts), x, y, c.pts >= 113 ? 'top' : '', c.pts >= 113 ? '#fff' : c.hand ? 'color-mix(in srgb, var(--r) 55%, white)' : 'color-mix(in srgb, var(--l) 55%, white)');
+        blip(true, c.hand, c.pts > 110);
+        pop($('[data-streak]'), 'pop');
+        draw();
+        if (play.from.kind === 'lobby') list($('[data-rivals]'));
+      },
+      miss: (_: 0 | 1, x: number, y: number, wrong: boolean) => { missed++; seen++; cuts.push(null); say(wrong ? 'Wrong way' : 'Miss', x, y, 'miss'); blip(false, 0); hurt(0.1); draw(); },
+      knock: (what: 'knot' | 'sheet') => { say(what === 'knot' ? 'Knot' : 'Wall', box.clientWidth / 2, box.clientHeight * 0.55, 'miss'); blip(false, 0); hurt(0.14); draw(); },
+    };
+
+    /* ---------- a run ---------- */
+    const reset = async () => {
+      const me = ++run;
+      cancelAnimationFrame(raf);
+      src?.stop(); src = null;
+      level?.destroy(); level = null;
+      raw = worth = seen = combo = longest = missed = 0; energy = 0.5; cuts = []; failed = false;
+      const has = (m: string) => play.mods.includes(m);
+      noFail = has('No Fail') || !!play.practice || play.from.kind === 'lobby' || play.from.kind === 'help';
+      rate = play.practice || play.from.kind === 'help' ? 0.8 : has('Faster Song') ? 1.2 : 1;
+      usedAuto = store.set.auto;
+      autoBtn.setAttribute('aria-pressed', String(usedAuto));
+      const sch = SCHEMES[store.set.scheme];
+      box.style.setProperty('--l', sch.left); box.style.setProperty('--r', sch.right);
+      song = compose(play.title, play.bpm);
+      plan = chart(song, play.diff, { mode: play.mode, knots: !has('No Bombs'), sheets: !has('No Walls'), title: play.title });
+      pops.textContent = ''; $('[data-rivals]').textContent = '';
+      $('[data-goal]').hidden = !play.from.goal;
+      $('[data-parts]').innerHTML = song.parts.map((p, i) => (p === 'drop' && song.parts[i - 1] !== 'drop' ? `<b style="left:${(i / song.parts.length) * 100}%"></b>` : '')).join('');
+      $('[data-c-over]').textContent = play.from.label ?? `Demo level, in place of “${play.title}”`;
+      $('[data-c-note]').textContent = `Original music, composed in your browser. ${play.bpm} bpm, ${DIFFS[play.diff]}.`;
+      $('[data-how]').textContent = matchMedia('(hover: none)').matches ? 'Sweep a finger through each dart, the way it points' : 'Sweep the pointer through each dart, the way it points';
+      card.textContent = 'Tuning up';
+      res.hidden = true; pauseBox.hidden = true;
+      go('card');
+      draw();
+      ac ??= new AudioContext({ latencyHint: 'interactive' });
+      void ac.resume();
+      const key = `${play.title}|${play.bpm}`;
+      await wait(60);
+      const [{ Level }, buf] = await Promise.all([import('../../scripts/crosslight/level'), cache.get(key) ?? render(song), wait(1700)]);
+      if (me !== run || !box.open) return;
+      cache.set(key, buf);
+      if (cache.size > 4) cache.delete(cache.keys().next().value!);
+      const set = store.set;
+      try {
+        level = new Level(view, song, plan, { left: sch.left, right: sch.right, world: set.world, calm: set.calm, sparks: set.sparks, speed: set.speed }, { auto: usedAuto, ghost: has('Ghost Notes'), fade: has('Disappearing Arrows'), strict: play.diff > 2 }, events);
+      } catch { card.textContent = 'This level needs WebGL, which this browser has turned off.'; card.style.fontSize = '28px'; return; }
+      level.frame(-3, performance.now() / 1000);
+      if (testing) { clock = -1; go('play'); return; }
+      src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+      bus = ac.createGain(); bus.gain.value = set.music;
+      // the last stage of the mix: it holds the loud parts together
+      const glue = ac.createDynamicsCompressor();
+      glue.threshold.value = -14; glue.ratio.value = 5; glue.attack.value = 0.004; glue.release.value = 0.16;
+      src.connect(glue).connect(bus).connect(ac.destination);
+      start = ac.currentTime + 2.1;
+      src.start(start);
+      nudge = (ac.outputLatency || ac.baseLatency || 0) * rate;
+      tick();
+      for (const n of ['3', '2', '1']) { if (me !== run) return; card.textContent = n; pop(card, 'tick'); await wait(600); while (at === 'paused' && me === run) await wait(100); }
+      if (me === run && at === 'card') go('play');
+    };
+
+    let testing = false, clock = -1, was = 0, slowFrames = 0, frames = 0;
+    const step = (t: number, wall: number, paint = true) => {
+      level!.frame(t, wall, paint);
+      const end = song.bars * 4 * song.beat;
+      $('[data-line]').style.setProperty('--v', String(Math.min(1, Math.max(0, t / end))));
+      if (!failed && t > end + 0.75 && at === 'play') finish();
+    };
+    const tick = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+      const w = performance.now();
+      if (at === 'paused') return;
+      // a device that cannot keep up gets fewer pixels
+      frames++; if (w - was > 27) slowFrames++;
+      was = w;
+      if (frames === 60) { if (slowFrames > 26) level?.lighten(); frames = slowFrames = 0; }
+      if (level) step(at === 'results' ? frozen + (w / 1000 - since) : now() - nudge, w / 1000);
+    };
+    let since = 0;
+    const lose = () => {
+      failed = true;
+      if (!level) return;
+      level.dim = 1;
+      if (src && ac) { src.playbackRate.linearRampToValueAtTime(0.25, ac.currentTime + 1.1); bus.gain.linearRampToValueAtTime(0, ac.currentTime + 1.2); }
+      const me = run;
+      setTimeout(() => { if (me === run) finish(); }, testing ? 0 : 1250);
+    };
+
+    /* ---------- results ---------- */
+    // the rank, bent from neon tube the way the sign over the menu is: one line, stroked three times
+    const TUBE: Record<string, string> = {
+      S: 'M70 18V14Q70 0 54 0H20Q0 0 0 22V26Q0 48 22 48H50Q72 48 72 70V78Q72 100 50 100H2', A: 'M0 100L38 0L76 100M17 66H58',
+      B: 'M0 0V100H54Q74 100 74 80V66Q74 46 54 46H16M0 0H50Q70 0 70 20V26Q70 46 50 46', C: 'M70 20V18Q70 0 52 0H20Q0 0 0 20V80Q0 100 20 100H52Q70 100 70 82V80',
+      D: 'M0 0V100H44Q72 100 72 72V28Q72 0 44 0Z', E: 'M66 0H0V100H66M16 50H56', F: 'M66 0H0V100M16 50H56',
+    };
+    const sign = (rank: string) => {
+      const d = [...rank].map((c, i) => `<path transform="translate(${i * 92} 0)" d="${TUBE[c]}"/>`).join('');
+      return `<svg viewBox="-34 -14 ${rank.length * 92 + 50} 128"><g transform="skewX(-11)">${['halo', 'tube', 'core'].map((c) => `<g class="${c}">${d}</g>`).join('')}</g></svg>`;
+    };
+    const finish = () => {
+      if (at === 'results' || !level) return;
+      const q = quality(), cleared = !failed, full = cleared && missed === 0, total = score();
+      frozen = now(); since = performance.now() / 1000;
+      level.over = true;
+      if (cleared) level.dim = 0;
+      const g = play.from.goal;
+      const won = cleared && (!g || (g.kind === 'combo' ? longest >= g.n : g.kind === 'miss' ? missed <= g.n : g.kind === 'quality' ? q * 100 >= g.n : true));
+      const rank = cleared ? rankOf(q) : 'F';
+      const xp = cleared && !usedAuto ? Math.round((180 + q * 320 + (full ? 150 : 0)) * (1 + play.diff * 0.12) / 10) * 10 : 0;
+      const key = bestKey(play.title, play.diff), old = store.best[key];
+      const best = cleared && !usedAuto && !play.practice && play.from.kind !== 'help' && (!old || total > old.s);
+      if (best) store.best[key] = { s: Math.round(total), q, c: longest };
+      $('[data-r-h]').textContent = !cleared ? 'Level failed' : g ? (won ? 'Mission complete' : 'Mission not met') : play.from.kind === 'party' && play.from.player ? `${play.from.player}, cleared` : 'Level cleared';
+      const L = $('[data-r-rank]'); L.innerHTML = sign(rank); L.setAttribute('aria-label', `Rank ${rank}`);
+      L.style.setProperty('--rk', { SS: '#ffc83d', S: '#ffc83d', A: 'var(--r)', B: 'var(--r)', F: '#8aa0ad' }[rank] ?? 'var(--l)');
+      $('[data-r-badge]').textContent = full ? 'Full combo' : !cleared ? `${Math.round((seen / plan.marks.length) * 100)}% of the way` : missed <= 3 ? `${missed} from a full combo` : '';
+      $('[data-r-song]').textContent = `Crosslight at “${play.title}” · ${DIFFS[play.diff]}${play.mode !== 'Standard' ? ` · ${play.mode}` : ''}${usedAuto ? ' · Autoplay' : ''}`;
+      $('[data-r-best]').hidden = !best;
+      $('[data-r-q]').textContent = `${(q * 100).toFixed(1)}%`;
+      $('[data-r-combo]').textContent = String(longest);
+      $('[data-r-hit]').textContent = `${seen - missed} of ${plan.marks.length}`;
+      $('[data-r-miss]').textContent = String(missed);
+      // each hand: how far it swung in, how far it carried on, how close to the centre
+      const good = cuts.filter((c): c is Cut => !!c);
+      $('[data-r-hands]').innerHTML = [0, 1].map((h) => {
+        const mine = good.filter((c) => c.hand === h);
+        const avg = (k: 'swing' | 'follow' | 'centre' | 'pts') => (mine.length ? mine.reduce((n, c) => n + c[k], 0) / mine.length : 0);
+        const bar = (n: string, v: number, m: number) => `<p><span>${n}</span><i style="--c:var(--${h ? 'r' : 'l'});--v:${v / m}"></i><span>${Math.round(v)} / ${m}</span></p>`;
+        return `<div><h3>${h ? 'Right hand' : 'Left hand'} <b>${Math.round(avg('pts'))}</b></h3>${bar('Swing in', avg('swing'), 70)}${bar('Follow on', avg('follow'), 30)}${bar('Centre', avg('centre'), 15)}</div>`;
+      }).join('');
+      // the song as a row of cuts, taller for better, bright where it went well
+      const n = plan.marks.length, w = 600 / n;
+      $('[data-r-line]').innerHTML = cuts.map((c, i) => { if (!c) return ''; const v = Math.max(5, ((c.pts - 45) / 70) * 90); return `<rect x="${(i * w).toFixed(2)}" y="${(90 - v).toFixed(1)}" width="${(w * 0.62).toFixed(2)}" height="${v.toFixed(1)}" fill="var(--${c.hand ? 'r' : 'l'})" />`; }).join('') + '<path d="M0 90H600" stroke="#fff" stroke-opacity=".3" vector-effect="non-scaling-stroke" />';
+      const inLobby = play.from.kind === 'lobby';
+      const placeEl = $('[data-r-place]'); placeEl.hidden = !inLobby;
+      const place = inLobby ? list(placeEl, true) : 0;
+      $('[data-r-xp]').hidden = !xp && !usedAuto;
+      $('[data-r-xpn]').textContent = usedAuto ? 'Autoplay' : `+${num(xp)} XP`;
+      $('[data-r-xpt]').textContent = usedAuto ? 'played this one, so it isn’t saved' : g && won ? 'and the next mission is open' : 'toward your music pack pass';
+      $('[data-again]').textContent = cleared && won ? 'Play again' : 'Try again';
+      res.hidden = false;
+      go('results');
+      const t0 = performance.now(), sc = $('[data-r-score]');
+      const count = (t: number) => { const k = testing || store.set.calm ? 1 : Math.min(1, (t - t0) / 1300); sc.textContent = num(total * (1 - (1 - k) ** 4)); if (k < 1 && at === 'results') requestAnimationFrame(count); };
+      count(t0);
+      $('[data-r-h]').focus({ preventScroll: true });
+      const done: Done = { play, score: total, q, rank, combo: longest, full, cleared, won, auto: usedAuto, xp, place, best };
+      if (won && !usedAuto && play.from.mission !== undefined && !store.camp.includes(play.from.mission)) store.camp.push(play.from.mission);
+      save();
+      document.dispatchEvent(new CustomEvent('xl:done', { detail: done }));
+    };
+
+    /* ---------- pause and leaving ---------- */
+    let before: At = 'play', stood = 0;
+    const pause = () => {
+      if ((at !== 'play' && at !== 'card') || failed || !level) return;
+      before = at; void ac?.suspend(); go('paused'); pauseBox.hidden = false; $('[data-resume]').focus();
+    };
+    const resume = async () => {
+      pauseBox.hidden = true;
+      go(before);
+      // the light returns first, and the music a moment after
+      const me = run;
+      await wait(before === 'play' ? 700 : 0);
+      if (me === run && at !== 'paused') void ac?.resume();
+    };
+    const leave = () => {
+      run++;
+      box.classList.add('closing');
+      try { src?.stop(); } catch { /* it had not started */ }
+      src = null;
+      setTimeout(() => {
+        cancelAnimationFrame(raf);
+        level?.destroy(); level = null;
+        box.classList.remove('closing');
+        if (box.open) box.close();
+        document.documentElement.style.overflow = '';
+        scrollTo({ top: stood, behavior: 'instant' }); // back where the page was
+        document.dispatchEvent(new CustomEvent('xl:left', { detail: play }));
+      }, 300);
+    };
+    $('[data-pause]').addEventListener('click', pause);
+    $('[data-resume]').addEventListener('click', resume);
+    for (const s of ['[data-restart]', '[data-again]']) $(s).addEventListener('click', () => { void reset(); });
+    for (const s of ['[data-quit]', '[data-leave]']) $(s).addEventListener('click', leave);
+    autoBtn.addEventListener('click', () => {
+      const on = autoBtn.getAttribute('aria-pressed') !== 'true';
+      autoBtn.setAttribute('aria-pressed', String(on));
+      if (on) usedAuto = true; // once it has helped, the run is not saved
+      if (level) level.rules.auto = on;
+      autoBtn.blur();
+    });
+    // Escape pauses, continues or leaves, depending on where you are. The browser would close the dialog itself
+    // on a second press, so the key is taken before it gets there; a close from anywhere else still tidies up.
+    const escape = () => { if (at === 'paused') void resume(); else if (at === 'results' || !level) leave(); else pause(); };
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) escape(); } });
+    box.addEventListener('cancel', (e) => { e.preventDefault(); escape(); });
+    box.addEventListener('close', () => { if (level) leave(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && box.open) pause(); });
+
+    document.addEventListener('xl:play', (e) => {
+      play = (e as CustomEvent<Play>).detail;
+      if (!box.open) stood = scrollY;
+      document.documentElement.style.overflow = 'hidden';
+      if (!box.open) box.showModal();
+      autoBtn.blur();
+      void reset();
+    });
+
+    // while developing: run a level without its clock, to look at a chosen moment
+    if (import.meta.env.DEV) Object.assign(window, { __xl: {
+      test: () => { testing = true; },
+      seek: (t: number, paint = true) => { for (; clock < t && at === 'play'; clock += 1 / 60) step(clock, clock + 10, false); if (level && paint) level.frame(clock, clock + 10); return at; },
+      settle: () => { for (let i = 0; i < 200; i++) level?.frame(60, 70 + i / 30, i === 199); },
+      kill: () => { energy = 0.01; hurt(1); },
+      state: () => ({ at, seen, missed, combo, q: quality(), marks: plan?.marks.length }),
+    } });
+  }
+</script>
