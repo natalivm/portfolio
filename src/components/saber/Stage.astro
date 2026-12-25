@@ -545,7 +545,7 @@
     let before: At = 'play', stood = 0;
     const pause = () => {
       if ((at !== 'play' && at !== 'card') || failed || !level) return;
-      before = at; void ac?.suspend(); go('paused'); pauseBox.hidden = false; $('[data-resume]').focus();
+      before = at; level.held = true; void ac?.suspend(); go('paused'); pauseBox.hidden = false; $('[data-resume]').focus();
     };
     const resume = async () => {
       pauseBox.hidden = true;
@@ -553,7 +553,7 @@
       // the light returns first, and the music a moment after
       const me = run;
       await wait(before === 'play' ? 700 : 0);
-      if (me === run && at !== 'paused') void ac?.resume();
+      if (me === run && at !== 'paused') { if (level) level.held = false; void ac?.resume(); }
     };
     const leave = () => {
       run++;

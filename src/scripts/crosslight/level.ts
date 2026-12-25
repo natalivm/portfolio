@@ -102,6 +102,7 @@ export class Level {
   combo = 0;
   dim = 0; // 1 when the level is lost: the light goes out
   over = false;
+  held = false; // paused: nothing is judged until the music moves again
   pointer: 'mouse' | 'touch' | 'keys' | 'auto' = 'auto';
 
   constructor(private canvas: HTMLCanvasElement, private song: Song, private plan: Chart, private look: Look, public rules: Rules, private on: Events) {
@@ -320,7 +321,7 @@ export class Level {
     const KEYS: Record<string, [0 | 1, number]> = { KeyW: [0, 90], KeyA: [0, 180], KeyS: [0, -90], KeyD: [0, 0], ArrowUp: [1, 90], ArrowLeft: [1, 180], ArrowDown: [1, -90], ArrowRight: [1, 0] };
     add('keydown', (e) => {
       const k = KEYS[e.code];
-      if (!k || e.repeat || this.over || this.rules.auto || e.metaKey || e.ctrlKey) return;
+      if (!k || e.repeat || this.over || this.held || this.rules.auto || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       this.pointer = 'keys';
       const t = this.last;

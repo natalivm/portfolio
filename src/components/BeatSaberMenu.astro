@@ -2482,7 +2482,8 @@ const first = passes[0];
     const enter = (view: string, extra = {}) => menu.dispatchEvent(new CustomEvent('bsm:go', { detail: { view, ...extra } }));
     menu.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => {
       opener = b;
-      party.on = false;
+      // another way to play ends the party; a look at the settings, the avatar or the help does not
+      if (['party', 'campaign', 'lobby', 'code'].includes(b.dataset.go!)) party.on = false;
       enter(b.dataset.go!, { tab: b.dataset.tabTo, diff: Number(menu.querySelectorAll<HTMLElement>('[data-cycle]')[1].dataset.i) });
     }));
     const openPack = (i: number, from: HTMLElement) => {
