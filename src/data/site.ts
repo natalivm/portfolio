@@ -7,15 +7,40 @@ export const site = {
   /** What you do, as the home headline: an ink line, then a quieter one. */
   headline: ['I design rewards, progression and LiveOps for games.', 'Eleven years of it, from Candy Crush to Beat Saber.'],
   intro:
-    'Right now I’m at Bluetile: I redesign LiveOps features for BestPlay, art-direct events for our casual games, and build the AI pipelines their art is made with.',
+    'Right now I’m at Bluetile: I redesign LiveOps features for BestPlay, art-direct events for our casual games, and build the AI pipelines their art is made with. Before that I set up the UX practice at Beat Games, Meta, and hired and led a small team.',
   /** For search engines and link previews. */
   description:
     'Product designer for games: rewards, progression, LiveOps and art direction. Eleven years at King, Epic Games, Meta, Next Games and Bluetile.',
   /** The About section, in the first person. Each string is a paragraph. */
   about: [
     'I’ve designed games since 2015. I started on Stylista at Stardoll, spent four years on Candy Crush at King, led mobile interaction design for Fall Guys at Epic Games, and set up the UX practice at Beat Games, the Meta studio behind Beat Saber.',
-    'At Bluetile I pitch new features and UX changes to the product team, and I prototype them in code so we can try them before they’re built. I also brought AI into how the studio makes its art and UI, and I train our artists in the new workflows.',
-    'I mentor junior and mid-level artists and designers, on career progression and on finding satisfaction in the day-to-day. Before games, I trained as an architect.',
+    'At Bluetile I pitch new features and UX changes to the product team, and I prototype them in code so we can try them before they’re built. Before games, I trained as an architect.',
+  ],
+  /** How you lead: what you do, told through where you did it. Only what the CV can back up. */
+  leadership: [
+    {
+      title: 'I build teams',
+      text: 'At Beat Games, the Meta studio behind Beat Saber, I hired and led a small team of designers and developers, and created the onboarding and training materials.',
+    },
+    {
+      title: 'I set up the practice',
+      text: 'I started the UX practice at Beat Games and introduced usability testing at Stardoll. At Next Games I set up a shared Figma design system with art and design, and a roadmap for design work.',
+    },
+    {
+      title: 'I grow designers',
+      text: 'I mentor junior and mid-level artists and designers, on career progression and on finding satisfaction in the day-to-day.',
+    },
+    {
+      title: 'I change how the work gets made',
+      text: 'At Bluetile I brought AI into how the studio makes its art and UI, and I train our artists in the new workflows. Art that took two to three months now takes two weeks.',
+    },
+  ],
+  /** The skills and tools listed on the CV page. */
+  skills: [
+    { label: 'Design', text: 'Reward mechanics, progression, LiveOps, game UI, interaction design, art direction, design systems' },
+    { label: 'Research', text: 'Usability testing, playtests, surveys, player personas' },
+    { label: 'Making', text: 'Figma, prototyping in code, AI production pipelines with Claude and Layer AI' },
+    { label: 'Leading', text: 'Hiring, mentoring, training, design roadmaps' },
   ],
   /**
    * Where you have worked, newest first. `work` links a row to its case studies by slug;

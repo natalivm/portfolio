@@ -34,7 +34,7 @@ The owner is Natalia Petrovska: her choice of spelling, over "Natali" on an earl
 - Case studies show position in the set, previous/next, and related projects.
 - All content lives in one data file so projects can be added without touching layout.
 - Disciplines follow her CV's skills: Product design, Game UI, Art direction, AI production, Research, Prototyping.
-- Undecided: whether to offer a CV download (her CV carries her phone number, so not without her say).
+- The site has its own CV page (`/cv/`), printable, built from the same data as the homepage, without her phone number or location. Undecided: whether to also offer her original CV file, which carries her phone number, so not without her say.
 
 ## Brand Commitments
 

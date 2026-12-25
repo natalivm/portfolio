@@ -7,6 +7,9 @@ A personal design portfolio built to stay quick to browse at 30+ projects.
 - **Never lose your place**: the "All work" links return to the last filter and scroll position.
 - **Find any project**: press ⌘K / Ctrl K (or `/`) and type a name, client, discipline or year.
 - **UX laws** (`/ux-laws/`): 100 laws of design psychology in ten groups, filterable and searchable, each with a do and a don't drawn as live UI. Content is in `src/data/uxLaws.ts`; each law's example is `src/components/ux/examples/<slug>.astro`.
+- **CV** (`/cv/`): one page built from `src/data/site.ts`, with a button to print it or save it as a PDF. It shows no phone number or location; the email is added only when the button is pressed.
+- **In short**: under a case study's main picture, four lines on your part, the challenge, the decision and what changed (`brief` in `src/data/projects.ts`).
+- **Link previews**: pictures in `public/og/`, 1200 × 630, one for home and one per case study, named by slug. A new case study needs its own.
 - **Case studies** show "3 of 8", previous/next (← → keys work too) and three related projects.
 
 ## Make it yours

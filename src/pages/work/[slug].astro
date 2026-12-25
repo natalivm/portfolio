@@ -31,7 +31,7 @@ const href = (x: Project) => (x.caseStudy ? `${base}/work/${x.slug}/` : `${base}
 const space = p.theme === 'space';
 ---
 
-<Layout title={p.title} description={p.summary} current="case" theme={p.theme}>
+<Layout title={p.title} description={p.summary} image={`/og/${p.slug}.jpg`} imageAlt={p.coverAlt} current="case" theme={p.theme}>
   <nav class="wrap crumbs" aria-label="Case studies">
     <a class="back" href={`${base}/work/`} data-back-to-work>
       <Icon name="arrow-left" size={16} /> All work
@@ -123,6 +123,18 @@ const space = p.theme === 'space';
       </div>
     </figure>
     </div>
+  )}
+
+  {p.brief && (
+    <section class="wrap" aria-labelledby="brief-title">
+      <h2 id="brief-title" class="visually-hidden">In short</h2>
+      <dl class="brief">
+        <div><dt>My part</dt><dd>{p.brief.part}</dd></div>
+        <div><dt>The challenge</dt><dd>{p.brief.challenge}</dd></div>
+        <div><dt>The decision</dt><dd>{p.brief.decision}</dd></div>
+        <div><dt>What changed</dt><dd>{p.brief.changed}</dd></div>
+      </dl>
+    </section>
   )}
 
   {p.slug === 'next-games' ? (
@@ -714,6 +726,36 @@ const space = p.theme === 'space';
     overflow: hidden;
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-tile);
+  }
+
+  /* The case in short: four answers side by side, right under the picture */
+  .brief {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px clamp(24px, 3vw, 44px);
+    margin: clamp(32px, 4vw, 52px) 0 0;
+  }
+  .brief dt {
+    margin-bottom: 6px;
+    color: var(--ink-2);
+  }
+  .brief dd {
+    margin: 0;
+    max-width: 44ch;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  @media (max-width: 1000px) {
+    .brief {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .brief {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
   }
 
   .story {

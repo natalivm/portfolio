@@ -1,0 +1,250 @@
+---
+// The CV on one page, from the same data as the homepage. It prints, or saves as a PDF, on plain paper.
+// No phone number or location, by the owner's choice; the email joins only when the button is pressed.
+import Layout from '../layouts/Layout.astro';
+import { site } from '../data/site';
+import { projects } from '../data/projects';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const bySlug = (slug: string) => projects.find((p) => p.slug === slug);
+---
+
+<Layout title="CV" description={`${site.name}’s CV. ${site.description}`} current="cv">
+  <article class="wrap cv">
+    <header class="top">
+      <div>
+        <h1 class="name">{site.name}</h1>
+        <p class="role">{site.role}</p>
+        <p class="reach">
+          {site.socials.map((s) => <a href={s.href} rel="me noopener">{s.href.replace(/^https:\/\/(www\.)?|\/$/g, '')}</a>)}
+          <span data-cv-mail hidden></span>
+        </p>
+      </div>
+      <button class="pill pill-dark no-print" type="button" data-print hidden>Print or save as PDF</button>
+    </header>
+
+    <section aria-labelledby="cv-profile">
+      <h2 id="cv-profile">Profile</h2>
+      <p>{site.description} {site.intro}</p>
+    </section>
+
+    <section aria-labelledby="cv-lead">
+      <h2 id="cv-lead">Leadership</h2>
+      <ul class="plain">
+        {site.leadership.map((l) => <li>{l.text}</li>)}
+      </ul>
+    </section>
+
+    <section aria-labelledby="cv-work">
+      <h2 id="cv-work">Experience</h2>
+      <ol class="jobs" role="list">
+        {site.experience.map((job) => (
+          <li>
+            <div class="job-head">
+              <h3>{job.studio}{job.note && <span class="note"> ({job.note})</span>}, {job.product}</h3>
+              <p class="years">{job.years}</p>
+            </div>
+            <p>{job.text}</p>
+            {job.results && (
+              <ul class="plain">
+                {job.results.map((r) => <li><strong>{r.figure}</strong> {r.label}</li>)}
+              </ul>
+            )}
+            {job.work && (
+              <p class="cases no-print">
+                Case studies:{' '}
+                {job.work.map(bySlug).filter((p) => p !== undefined).map((p, i) => (
+                  <>{i > 0 && ', '}<a href={`${base}/work/${p.slug}/`}>{p.title}</a></>
+                ))}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section aria-labelledby="cv-skills">
+      <h2 id="cv-skills">Skills</h2>
+      <dl>
+        {site.skills.map((s) => <div><dt>{s.label}</dt><dd>{s.text}</dd></div>)}
+      </dl>
+    </section>
+
+    <section aria-labelledby="cv-background">
+      <h2 id="cv-background">Background</h2>
+      <dl>
+        {site.background.map((b) => <div><dt>{b.label}</dt><dd>{b.text}</dd></div>)}
+      </dl>
+    </section>
+  </article>
+</Layout>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-print]');
+  const mail = document.querySelector<HTMLElement>('[data-cv-mail]');
+  if (btn && mail) {
+    btn.hidden = false;
+    btn.addEventListener('click', () => {
+      mail.textContent = atob(document.documentElement.dataset.m || '').split('').reverse().join('');
+      mail.hidden = false;
+      window.print();
+    });
+  }
+</script>
+
+<style>
+  .cv {
+    padding-top: clamp(40px, 6vw, 72px);
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .name {
+    font-size: clamp(2.4rem, 5vw, 4rem);
+  }
+  .role {
+    margin-top: 8px;
+    font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  }
+  .reach {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin-top: 8px;
+    color: var(--ink-2);
+  }
+  .cv section {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, 4fr);
+    gap: 12px clamp(24px, 4vw, 64px);
+    margin-top: clamp(36px, 4.4vw, 60px);
+  }
+  h2 {
+    font-size: 1.375rem;
+  }
+  .cv section > p,
+  .plain,
+  .jobs p {
+    max-width: 72ch;
+  }
+  .plain {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 1.1em;
+  }
+  .jobs {
+    display: grid;
+    gap: 26px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jobs .plain,
+  .cases {
+    margin-top: 6px;
+  }
+  .job-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 24px;
+    margin-bottom: 4px;
+  }
+  h3 {
+    font-size: 1.0625rem;
+    letter-spacing: -0.015em;
+    line-height: 1.4;
+  }
+  .note {
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+  .years,
+  .cases,
+  dt {
+    color: var(--ink-2);
+  }
+  dl {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 2px 20px;
+  }
+  dd {
+    margin: 0;
+    max-width: 64ch;
+  }
+  @media screen and (max-width: 760px) {
+    .cv section {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media screen and (max-width: 480px) {
+    dl div {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm 15mm;
+  }
+  @media print {
+    :global(html) {
+      --bg: #fff;
+      --ink-2: #44474d;
+      font-size: 9.5pt;
+    }
+    :global(.site-header),
+    :global(.site-footer),
+    :global(.skip),
+    .no-print {
+      display: none !important;
+    }
+    .cv {
+      max-width: none;
+      padding: 0;
+      line-height: 1.42;
+    }
+    .name {
+      font-size: 22pt;
+    }
+    .cv section {
+      grid-template-columns: 24mm minmax(0, 1fr);
+      gap: 0 6mm;
+      margin-top: 5.5mm;
+    }
+    h2 {
+      font-size: 11.5pt;
+      line-height: 1.3;
+    }
+    .jobs {
+      gap: 3.4mm;
+    }
+    .jobs > li,
+    .cv section:has(> dl) {
+      break-inside: avoid;
+    }
+    .plain {
+      gap: 0.6mm;
+    }
+    dl {
+      gap: 1mm;
+    }
+    .cv section > p,
+    .plain,
+    .jobs p,
+    dd {
+      max-width: none;
+    }
+  }
+</style>

@@ -9,15 +9,21 @@ import QuickJump from '../components/QuickJump.astro';
 interface Props {
   title?: string;
   description?: string;
-  current?: 'home' | 'work' | 'case' | 'laws';
+  /** The picture shown when the link is shared, a 1200 × 630 JPEG under /public */
+  image?: string;
+  imageAlt?: string;
+  current?: 'home' | 'work' | 'case' | 'laws' | 'cv';
   /** A page theme from global.css, such as 'blue' */
   theme?: string;
 }
 
-const { title, description = site.description, current, theme } = Astro.props;
+const { title, description = site.description, image = '/og/home.jpg', imageAlt = `${site.name}, ${site.role}`, current, theme } = Astro.props;
 const themeColor = theme === 'blue' ? '#4c96ff' : theme === 'space' ? '#0a0b18' : theme === 'river' ? '#3ab5c3' : theme === 'sky' ? '#8fd3f5' : '#f2f3f5';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const pageTitle = title ? `${title} · ${site.name}` : `${site.name}, ${site.role}`;
+// Link previews need full addresses, so they are written only when the build knows its own (astro.config.mjs)
+const shareUrl = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
+const shareImage = Astro.site && new URL(base + image, Astro.site).href;
 // The Beat Saber page can open veiled, behind a Reveal button and its plasma. Off while the page is
 // being built: set to true to bring it back.
 const VEIL = false;
@@ -34,6 +40,20 @@ const veiled = VEIL && theme === 'space';
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content={themeColor} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {shareUrl && <meta property="og:url" content={shareUrl} />}
+    {shareImage && (
+      <>
+        <meta property="og:image" content={shareImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={imageAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
     {veiled && (
       <>
@@ -93,6 +113,7 @@ const veiled = VEIL && theme === 'space';
           <p class="foot-meta">{site.role}</p>
         </div>
         <ul class="foot-links">
+          <li><a href={`${base}/cv/`}>CV</a></li>
           <li><a href={`${base}/ux-laws/`}>100 UX laws</a></li>
           <li><button class="foot-mail" type="button" data-mail="open">Email me</button></li>
           {site.socials.map((s) => (
