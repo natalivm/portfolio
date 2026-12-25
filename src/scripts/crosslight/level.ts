@@ -650,6 +650,9 @@ export class Level {
     this.composer.render(dt);
   }
 
+  /** Whether any target has been cut or missed yet, counting a cut whose score is still on its way. */
+  get begun() { return this.marks.some((m) => m.done); }
+
   /** Fewer pixels, for a device that cannot keep up. */
   lighten() { if (this.scale > 0.5) { this.scale *= 0.75; this.size(); } }
 
