@@ -652,15 +652,19 @@ const dart = 'M0 -36L27 6 20 24 0 13 -20 24 -27 6z';
     $('[data-hp-go]').addEventListener('click', () => start({ title: 'Warm up', bpm: 100, diff: 0, mods: ['No Bombs'], from: { kind: 'help', label: 'Slow, and nothing to lose' } }));
 
     /* ---------- coming back from a level ---------- */
+    let sung = false; // a turn passes once its song is finished, not when it is given up
     document.addEventListener('xl:done', (e) => {
       const d = (e as CustomEvent<Done>).detail;
-      if (d.play.from.kind === 'party' && d.play.from.player) party.table.push({ name: d.play.from.player, title: d.play.title, rank: d.rank, s: d.score });
+      if (d.play.from.kind === 'party' && d.play.from.player) {
+        party.table.push({ name: d.play.from.player, title: d.play.title, rank: d.rank, s: d.score });
+        sung = true;
+      }
     });
     document.addEventListener('xl:left', (e) => {
       const k = (e as CustomEvent<Play>).detail.from.kind;
       if (k === 'campaign') go('campaign');
-      if (k === 'lobby') go('lobby', { code: $('[data-lb-code]').textContent });
-      if (k === 'party') { if (party.table.length) party.turn++; go('party'); }
+      if (k === 'lobby') go('lobby', { code: $('[data-lb-code]').textContent, diff });
+      if (k === 'party') { if (sung) party.turn++; sung = false; go('party'); }
     });
   });
 </script>

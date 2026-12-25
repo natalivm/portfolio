@@ -499,7 +499,7 @@
       const rank = cleared ? rankOf(q) : 'F';
       const xp = cleared && !usedAuto ? Math.round((180 + q * 320 + (full ? 150 : 0)) * (1 + play.diff * 0.12) / 10) * 10 : 0;
       const key = bestKey(play.title, play.diff), old = store.best[key];
-      const best = cleared && !usedAuto && !play.practice && play.from.kind !== 'help' && (!old || total > old.s);
+      const best = cleared && !usedAuto && !play.practice && play.from.kind !== 'help' && play.from.kind !== 'party' && (!old || total > old.s);
       if (best) store.best[key] = { s: Math.round(total), q, c: longest };
       $('[data-r-h]').textContent = !cleared ? 'Level failed' : g ? (won ? 'Mission complete' : 'Mission not met') : play.from.kind === 'party' && play.from.player ? `${play.from.player}, cleared` : 'Level cleared';
       const L = $('[data-r-rank]'); L.innerHTML = sign(rank); L.setAttribute('aria-label', `Rank ${rank}`);
@@ -578,6 +578,7 @@
       const on = autoBtn.getAttribute('aria-pressed') !== 'true';
       autoBtn.setAttribute('aria-pressed', String(on));
       if (on) usedAuto = true; // once it has helped, the run is not saved
+      else if (!seen) usedAuto = false; // switched off before the first target: it never did
       if (level) level.rules.auto = on;
       autoBtn.blur();
     });
